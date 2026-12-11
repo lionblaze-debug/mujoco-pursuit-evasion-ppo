@@ -165,7 +165,7 @@ model = PPO.load("models/curriculum_speed/final_model.zip", device="cpu",
                  custom_objects={"learning_rate": 1e-4})
 ```
 
-注意：换蓝车速度时，观测第 30 维必须按该 checkpoint 的 `level_speed` 重新居中（见 `eval_speed_curve.py` 里的 `keep` 计算），否则速度输入会偏离训练分布。
+注意：换蓝车速度时，观测第 30 维必须按该 checkpoint 的 `level_speed` 重新居中（见 `archive/superseded/eval_speed_curve.py` 里的 `keep` 计算），否则速度输入会偏离训练分布。
 
 ---
 
@@ -173,7 +173,7 @@ model = PPO.load("models/curriculum_speed/final_model.zip", device="cpu",
 
 * 全流程固定种子：`--seed 42`；`random / numpy / torch` 同步播种；`torch.set_num_threads(1)`；`torch.use_deterministic_algorithms(True)`；`DummyVecEnv`（无多进程，避免跨进程随机流）。
 * 评测：episode k 的种子唯一决定障碍布局 + 初始位姿，策略确定性，归一化用保存的统计量 → 同一条命令永远得到同一个数。
-* **已验证**（`verify_repro.py`，16384 步训练跑两遍）：
+* **已验证**（`src/tools/verify_repro.py`，16384 步训练跑两遍）：
 
 ```
 run1 hash 083e70c7bea2b47c... SR 72.5%  obs_mean[0] 0.0034593322
@@ -184,17 +184,17 @@ REPRODUCIBLE (16384 steps, seed 42)
 复现命令（按顺序）：
 
 ```bash
-python compare_models.py                                     # 9 模型横评 -> results/model_comparison.json
-python curriculum_speed_train.py --init auto --seed 42       # 8 级课程 -> models/curriculum_speed/level_*
-python continue_level.py --level 5.00 --steps 320000          # 顶层精修
-python finalize_curriculum.py                                # 选出交付 checkpoint + 清单
-python eval_speed_curve.py --model models/curriculum_speed/final_model.zip \
+python src/evaluation/compare_models.py                                     # 9 模型横评 -> results/model_comparison.json
+python src/curriculum_speed_train.py --init auto --seed 42       # 8 级课程 -> models/curriculum_speed/level_*
+python src/training/continue_level.py --level 5.00 --steps 320000          # 顶层精修
+python src/tools/finalize_curriculum.py                                # 选出交付 checkpoint + 清单
+python archive/superseded/eval_speed_curve.py --model models/curriculum_speed/final_model.zip \
     --norm models/curriculum_speed/final_vec_normalize.pkl --level-speed 5.0 --label curriculum \
     --out results/speed_curve_final.json
-python make_summary_chart.py
-python plot_trajectory.py --model models/curriculum_speed/final_model.zip \
+python src/visualization/make_summary_chart.py
+python src/visualization/plot_trajectory.py --model models/curriculum_speed/final_model.zip \
     --norm models/curriculum_speed/final_vec_normalize.pkl --level-speed 5.0 --speed 5.0
-python verify_repro.py
+python src/tools/verify_repro.py
 ```
 
 版本：Python 3.9.13 / torch 2.8.0+cpu / mujoco 2.3.7 / stable-baselines3 2.7.1 / numpy 2.0.2。
@@ -204,7 +204,7 @@ python verify_repro.py
 全局 site-packages 里 numpy 2.0.2 与 matplotlib 3.7.2（numpy 1.x 编译）冲突，而 `stable_baselines3` 会经 `torch.utils.tensorboard → tensorflow → keras → sklearn` 触发崩溃。解决办法：
 
 1. `python -m venv --system-site-packages .venv_rl` + `pip install matplotlib==3.9.2`（兼容 numpy 2）；
-2. `rl_boot.py` 里把 `torch.utils.tensorboard` 替换为空壳（只用它记录日志时才需要真 tensorboard）。
+2. `src/rl_boot.py` 里把 `torch.utils.tensorboard` 替换为空壳（只用它记录日志时才需要真 tensorboard）。
 
 所有脚本开头都会 `import rl_boot`。
 
@@ -228,7 +228,7 @@ python verify_repro.py
 现在改成按车体真实几何判定：
 
 ```python
-# train_gemini.py
+# src/train_gemini.py
 def _box_clearance(point, center, half):   # 点到 AABB 的距离（内部为负）
 def _pose_is_clear(pos, margin=0.583+0.02): # 车体半对角线 + 2 cm 缓冲，同时检查墙
 ```
@@ -242,7 +242,7 @@ def _pose_is_clear(pos, margin=0.583+0.02): # 车体半对角线 + 2 cm 缓冲�
 这种回合在 5 m/s 下一起步急转就会在 0.1 s 内蹭到角点——这已经不是"重叠"，而是 §8.2 的同一个行为问题。
 若要彻底消除，把 `_pose_is_clear` 的 margin 从 0.603 提到 0.75–0.9 即可（会让所有模型再多涨几个点，但需重跑全部评测）。
 
-### 8.2 碰撞成因诊断（`diag_collisions.py`）
+### 8.2 碰撞成因诊断（`src/diagnostics/diag_collisions.py`）
 
 对原模型在 1.5 m/s、200 回合：
 
@@ -259,7 +259,7 @@ pre-crash speed 5.00 m/s, |omega| mean 2.30 rad/s
 
 ### 8.3 角点专项奖励（实现了，但没解决）
 
-保持原奖励一字不改，只加两项（`corner_aware_train.py`）：
+保持原奖励一字不改，只加两项（`src/training/corner_aware_train.py`）：
 
 ```
 r -= w_corner      * max(0, 0.45 - clearance)
@@ -316,11 +316,11 @@ r -= w_corner_turn * max(0, 0.45 - clearance) * (|ω|/3) * (|v|/5)
 
 ### 9.1 为什么不从零重训
 
-先试了压缩版 12 阶段课程（`corner_obs_train.py`）：每阶段 60 k 步时 S01（静止目标、无障碍、成功半径 4 m）
+先试了压缩版 12 阶段课程（`archive/superseded/corner_obs_train.py`）：每阶段 60 k 步时 S01（静止目标、无障碍、成功半径 4 m）
 跑完仍是 0%，S02 只有 6%；而且当时机器上还有另一个项目的训练在跑，吞吐只有 ~180 步/秒，
 2.6 M 步要 2 小时以上。**结论：从零重训在这个算力预算下不可行**，改用热启动。
 
-### 9.2 加宽输入层 + 零初始化（`expand_obs_train.py`）
+### 9.2 加宽输入层 + 零初始化（`src/training/expand_obs_train.py`）
 
 ```
 W_new[:, 0:33] = W_old         W_new[:, 33:37] = 0
@@ -396,7 +396,7 @@ max_steps         # 截断阈值（真正的回合预算）
 time_norm_steps   # 只决定 obs[31] 的分母（默认跟随 max_steps）
 ```
 
-`evaluate()` / `paired_eval.py` / `probe_budget.py` / `plot_trajectory.py` 都加了对应开关。
+`evaluate()` / `src/evaluation/paired_eval.py` / `src/diagnostics/probe_budget.py` / `src/visualization/plot_trajectory.py` 都加了对应开关。
 默认行为完全不变（仍是 800/800），所以第 1–9 节的所有数字仍可原样复现。
 
 ### 10.2 受控对照：同一批回合、同一份权重，只动预算（seeds 220000+，n=250，蓝车 5.0 m/s）
@@ -417,7 +417,7 @@ time_norm_steps   # 只决定 obs[31] 的分母（默认跟随 max_steps）
 
 ### 10.3 在 1200 预算下续训
 
-`budget1200_train.py`：只改预算，**奖励原样不动**（`LEGACY`，无角点项），lr 5e-5、batch 256、epochs 4、
+`src/training/budget1200_train.py`：只改预算，**奖励原样不动**（`LEGACY`，无角点项），lr 5e-5、batch 256、epochs 4、
 16 并行环境、seed 42，各 300 k 步。
 
 | 起点 | 起始验证 SR | 最佳验证 SR | 说明 |
@@ -453,8 +453,8 @@ vs 角点未续训 **+22/−11，p=0.080**。也就是说：**续训相比"同�
   角点特征 + 1200 续训），代价是 1.5 m/s 上掉 1.6 pt，且调用方要喂 37 维观测。
 * ⚠️ **指标口径已变**：验证/对比一律要带 `--max-steps 1200 --time-norm-steps 1200`；
   `figures/08_speedup_800.png`、`results/model_comparison.json` 等是 800 步时代的产物，不可与新数字混算。
-* 复现：`probe_budget.py`（受控对照）、`budget1200_train.py`（续训）、`paired_eval.py --max-steps 1200`
-  （判定）、`make_budget_chart.py`（图），全部 seed 固定、单线程、DummyVecEnv。
+* 复现：`src/diagnostics/probe_budget.py`（受控对照）、`src/training/budget1200_train.py`（续训）、`src/evaluation/paired_eval.py --max-steps 1200`
+  （判定）、`src/visualization/make_budget_chart.py`（图），全部 seed 固定、单线程、DummyVecEnv。
 
 ---
 
@@ -466,7 +466,7 @@ vs 角点未续训 **+22/−11，p=0.080**。也就是说：**续训相比"同�
 （progress / align / speed / intercept / warning / corner / stall / step / turn / channel / success / collision），
 同时记录几何与行为量（距离、车速、角速度、车角间隙、最小雷达读数、油门、偏航、方位角变化率、"蓝车逃跑方向到墙的空旷距离"）。
 
-`monitor_behavior.py`：交付模型（`budget1200/model.zip`）、蓝车 5.0 m/s、1200 步预算、**200 回合**、
+`src/diagnostics/monitor_behavior.py`：交付模型（`budget1200/model.zip`）、蓝车 5.0 m/s、1200 步预算、**200 回合**、
 seeds 260000+ 去相关、确定性策略。同一批回合也跑了备选的 37 维角点观测模型做对照。
 奖励用的是交付模型**真正被训练的那一份**（`LEGACY`，即原环境奖励，`corner=0`、`intercept=0`）。
 
@@ -570,13 +570,13 @@ seeds 260000+ 去相关、确定性策略。同一批回合也跑了备选的 37
    再决定是否进入长时间训练（避免又变成"验证集好看、留出集洗白"）。
 
 监控产物：`results/behavior_monitor_5.json` / `results/behavior_monitor_5_alt.json`（逐回合摘要）、
-`figures/03_behavior_delivered.png` / `figures/04_behavior_corner_obs.png`（四联图）、`monitor_behavior.py`（可复跑）。
+`figures/03_behavior_delivered.png` / `figures/04_behavior_corner_obs.png`（四联图）、`src/diagnostics/monitor_behavior.py`（可复跑）。
 
 ---
 
 ## 12. 按 §11 的诊断动手：TTC 奖励 + 权重重配（第三/四次负面结果）
 
-### 12.1 改了什么（`reward_v3.py`，`ttc_reward_train.py`）
+### 12.1 改了什么（`src/reward_v3.py`，`src/training/ttc_reward_train.py`）
 
 | 项 | 旧 | 新 | 理由（来自 §11 的数据） |
 |---|---|---|---|
@@ -631,7 +631,7 @@ seeds 260000+ 去相关、确定性策略。同一批回合也跑了备选的 37
 
 ### 12.4 决定性旁证：给策略"提前刹车"的能力也救不了
 
-`probe_brake_rule.py`（**仅诊断，不入交付**）：保留网络的转向，只把油门按"最近雷达 < 阈值就按比例收油"覆盖。
+`src/diagnostics/probe_brake_rule.py`（**仅诊断，不入交付**）：保留网络的转向，只把油门按"最近雷达 < 阈值就按比例收油"覆盖。
 
 | 规则 | 成功率 | 碰撞 | 超时 | 捕获时间 |
 |---|---|---|---|---|
@@ -662,14 +662,14 @@ seeds 260000+ 去相关、确定性策略。同一批回合也跑了备选的 37
 
 两条都不再是"调奖励"，都需要 ~1–3 M 步、40–90 分钟的训练预算。本轮不擅自继续。
 
-产物：`reward_v3.py`、`ttc_reward_train.py`、`probe_brake_rule.py`、`models/reward_v3/speed_5.00/`（含每 60 k 一个 checkpoint）、
+产物：`src/reward_v3.py`、`src/training/ttc_reward_train.py`、`src/diagnostics/probe_brake_rule.py`、`models/reward_v3/speed_5.00/`（含每 60 k 一个 checkpoint）、
 `results/v3_paired_5.json`、`results/behavior_monitor_v3.json` + `figures/05_behavior_reward_v3.png`、`results/brake_rule_probe.json`。
 
 ---
 
 ## 13. 选项 A：把「角点 TTC」放进观测，重训 1.2 M 步
 
-### 13.1 实现（`ttc_obs_train.py` + `SpeedCurriculumEnv(corner_ttc_obs=True)`）
+### 13.1 实现（`src/training/ttc_obs_train.py` + `SpeedCurriculumEnv(corner_ttc_obs=True)`）
 
 观测 33 → 37 维，新增 4 列是**每个车角的预测接触时间**，不再是静态间隙：
 
@@ -753,7 +753,7 @@ obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = 
 2. 或者走选项 B（缩小碰撞几何），它不依赖策略学会新技能。
 3. 两者都要求至少 1 M 步；本轮的 1.2 M 训练耗时 35 分钟，成本可接受。
 
-产物：`ttc_obs_train.py`、`results/corner_ttc_obs_5.00.json`（完整曲线）、`models/corner_ttc_obs/`（13 个 checkpoint）、
+产物：`src/training/ttc_obs_train.py`、`results/corner_ttc_obs_5.00.json`（完整曲线）、`models/corner_ttc_obs/`（13 个 checkpoint）、
 `results/ttcobs_paired_5.json`、`results/ttcobs_paired_5_seed300k.json`、`results/behavior_monitor_ttcobs.json` + `figures/06_behavior_ttc_obs.png`、
 `models/final_delivery/alt_corner_ttc/`。
 
@@ -763,7 +763,7 @@ obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = 
 
 ### 14.1 复现性（四项检查，全部通过）
 
-`verify_repro.py` → `results/repro_manifest.json`
+`src/tools/verify_repro.py` → `results/repro_manifest.json`
 
 | 检查 | 做法 | 结果 |
 |---|---|---|
@@ -791,13 +791,46 @@ obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = 
 
 ### 14.3 仓库整理
 
+**第一遍（Github 化）**
+
 * 报告从 `REPORT_speedup.md` 移到 `docs/REPORT.md`；所有图片引用改为 `figures/NN_*.png`。
-* 新增 `README.md`（含快速开始、复现步骤、目录结构、全部负面结果）、`LICENSE`（MIT）、
-  `requirements.txt`（锁定版本）、`.gitignore`。
+* 新增 `README.md`、`LICENSE`（MIT）、`requirements.txt`（锁定版本）、`.gitignore`。
 * 评测 spec 收敛到 `configs/`（`final_eval_spec.json` = 交付 + 备选，`legacy_eval_spec.json` = 历次候选）。
-* 删除：临时 `res_*.log` / `results_*.log`（数据都在 `results/*.json`）、一次性 `spec_*.json` / `candidates_*.json`、
+* 删除临时 `res_*.log` / `results_*.log`（数据都在 `results/*.json`）、一次性 `spec_*.json` / `candidates_*.json`、
   `__pycache__`、以及 §9 那个第一层被冻结的无效 checkpoint 目录 `models/corner_obs/`。
-* 保留：所有训练脚本与每级 checkpoint（复现 §5–§13 需要），`models/best_stage_12*/`（用户原有模型）。
+
+**第二遍（代码分仓，45 个根目录脚本 → 0）**
+
+| 去向 | 内容 | 理由 |
+|---|---|---|
+| `src/`（导入根） | `rl_boot` / `train_gemini` / `curriculum_speed_train` / `reward_v3` | 被所有脚本 import 的共享模块 |
+| `src/training/` | 7 个训练脚本（budget1200 / corner_aware / expand_obs / ttc_reward / ttc_obs / continue_level / polish_safety） | 会写 `models/` |
+| `src/evaluation/` | 5 个评测脚本（paired_eval / speed_curve_1200 / compare_models / eval_lib / final_benchmark） | 只读模型、写 `results/` |
+| `src/diagnostics/` | 4 个诊断脚本（monitor_behavior / diag_collisions / probe_budget / probe_brake_rule） | §8–§12 的取证工具 |
+| `src/visualization/` | 4 个出图脚本 | 只写 `figures/` |
+| `src/tools/` | `verify_repro` / `finalize_curriculum` | 复现性与打包 |
+| `archive/legacy_pipeline/` | 18 个 3 月版独立脚本（`RL_train`、`corner_penalty_train`、`viewer`、`video`、`record` …）+ 2 张旧结果图 | 与现流程完全无关、互不 import；**保留**，随时可删 |
+| `archive/superseded/` | `corner_obs_train.py`（从零重训失败，§9.1）、`eval_speed_curve.py`（800 步口径，被 `speed_curve_1200.py` 取代） | 只作为负面结果留档 |
+
+重构要点：
+
+1. **文件名一个都没改**，所以本报告里所有正文引用（`§5`–`§13` 的脚本名）仍然对得上，只是路径前缀变了。
+2. 每个脚本开头插入 6 行 `repo path bootstrap`：把 `src/` 与 5 个子目录插到 `sys.path`，
+   因此 `python src/evaluation/paired_eval.py ...` 在任意 cwd 都能跑，脚本之间的 `import curriculum_speed_train`
+   也无须改名。输出路径仍相对 cwd，**命令一律在仓库根目录执行**。
+3. 顺带修掉两处结构脏点：`reward_v3.py` 原先 `from corner_aware_train import LEGACY`（core 反向依赖 training），
+   现在 `LEGACY` / `ORIGINAL` / `V3` 三张表都归 `reward_v3.py`，`corner_aware_train` 反过来 import 它；
+   `train_gemini.py` 补上 `import rl_boot`，现在可以单独 import。
+4. 删除：`results/` 里与 `figures/` 逐字节相同的 8 张图 + 2 张 800 步时代的孤立轨迹图、空目录 `videos/`。
+
+**重构后回归验证**（全部通过，说明只是搬家、没有改行为）：
+
+| 检查 | 结果 |
+|---|---|
+| 26 个 `src/*.py` 全部 `--help` 可运行 | 通过（`compare_models` / `final_benchmark` 无 argparse，直接开跑，未测） |
+| `paired_eval.py` 实跑（spec + 8 回合） | 输出正常，两候选取值符合预期 |
+| `make_final_figures.py` 重跑 | `figures/09_final_summary.png` **md5 与重构前完全一致** |
+| `verify_repro.py` 四项检查 | 轨迹哈希 `86f97bfcfce0b4fb…`、评测 0 mismatch / SR 0.750、同 seed 训练哈希一致 —— 与重构前逐项相同 |
 
 ### 14.4 一句话总结
 

@@ -44,27 +44,28 @@ python -m venv --system-site-packages .venv_rl
 #   所以所有脚本第一行都 import rl_boot（给 torch.utils.tensorboard 打桩）
 
 # 2) 评测交付模型（蓝车 5.0 m/s，1200 步，去相关种子）
-OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe paired_eval.py \
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/evaluation/paired_eval.py \
     --spec configs/final_eval_spec.json --speed 5.0 \
     --max-steps 1200 --time-norm-steps 1200 \
     --episodes 250 --seed0 290000 --hash-seeds --out results/my_eval.json
 
 # 3) 各速度表现
-OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe speed_curve_1200.py --episodes 200
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/evaluation/speed_curve_1200.py --episodes 200
 
 # 4) 行为 / 奖励诊断（逐项拆解 12 个奖励项 + 几何量，输出四～六联图）
-OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe monitor_behavior.py \
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/diagnostics/monitor_behavior.py \
     --model models/final_delivery/budget1200/model.zip \
     --norm models/final_delivery/budget1200/vec_normalize.pkl \
     --level-speed 1.5 --speed 5.0 --episodes 200
 
 # 5) 复现性验证（4 项检查，全部必须通过）
-OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe verify_repro.py
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/tools/verify_repro.py
 ```
 
 加载模型的最小代码：
 
 ```python
+import sys; sys.path.insert(0, "src")   # 核心模块在 src/
 import rl_boot, pickle, numpy as np
 from stable_baselines3 import PPO
 from curriculum_speed_train import SpeedCurriculumEnv, normalise
@@ -94,7 +95,7 @@ print(info["is_success"], info["distance"])
 
 ## 可复现性（已验证，不是声明）
 
-`verify_repro.py` 四项检查全部通过，结果写入 `results/repro_manifest.json`：
+`src/tools/verify_repro.py` 四项检查全部通过，结果写入 `results/repro_manifest.json`：
 
 | 检查 | 内容 | 结果 |
 |---|---|---|
@@ -112,39 +113,68 @@ print(info["is_success"], info["distance"])
 
 ```
 .
-├── curriculum_speed_train.py   # 核心环境（可配置蓝车速度/回合预算/观测模式）+ 奖励 + 评测函数
-├── train_gemini.py             # 原始 stage-1..12 课程环境（含初始位姿采样修复）
-├── reward_v3.py                # 奖励配置：legacy（原版）/ v3（TTC + 权重重配）
-├── rl_boot.py                  # 给 sb3 的 tensorboard 依赖打桩（必须第一个 import）
+├── src/                            # 全部代码；每个脚本都能从任意 cwd 直接运行
+│   ├── rl_boot.py                  # 给 sb3 的 tensorboard 依赖打桩（必须第一个 import）
+│   ├── train_gemini.py             # 原始 stage-1..12 课程环境（含初始位姿采样修复）
+│   ├── curriculum_speed_train.py   # 核心环境：蓝车速度 / 回合预算 / 观测模式可配 + 奖励 + 评测
+│   ├── reward_v3.py                # 奖励表：ORIGINAL（交付模型训练用）/ v3（TTC + 权重重配）
+│   │
+│   ├── training/
+│   │   ├── budget1200_train.py     # 1200 步预算下的续训
+│   │   ├── corner_aware_train.py   # 角点间隙奖励专项
+│   │   ├── expand_obs_train.py     # 33→37 维加宽输入层热启动（既是工具也有 CLI）
+│   │   ├── ttc_reward_train.py     # v3 奖励续训
+│   │   ├── ttc_obs_train.py        # 33→37 维角点 TTC 观测
+│   │   ├── continue_level.py       # 单级课程的加长续训
+│   │   └── polish_safety.py        # 顶层安全精修
+│   ├── evaluation/
+│   │   ├── paired_eval.py          # 同批回合配对评测（--max-steps / --hash-seeds / 观测模式）
+│   │   ├── speed_curve_1200.py     # 各蓝车速度的成功率曲线
+│   │   ├── compare_models.py       # 九模型横评
+│   │   ├── eval_lib.py             # 横评用的轻量 env + 归一化器
+│   │   └── final_benchmark.py      # 早期 headline benchmark
+│   ├── diagnostics/
+│   │   ├── monitor_behavior.py     # 行为 + 奖励信号监控（12 个奖励项逐项拆解）
+│   │   ├── diag_collisions.py      # 撞击成因（撞前 5 步的几何量）
+│   │   ├── probe_budget.py         # 800→1200 受控对照（含时间特征解耦）
+│   │   └── probe_brake_rule.py     # 诊断用：叠加"提前刹车"规则能救多少
+│   ├── visualization/
+│   │   ├── plot_trajectory.py      # 单回合轨迹图
+│   │   ├── make_final_figures.py   # figures/09 + results/final_stats.json
+│   │   ├── make_budget_chart.py    # figures/02
+│   │   └── make_summary_chart.py   # figures/08
+│   └── tools/
+│       ├── verify_repro.py         # 可复现性四项检查
+│       └── finalize_curriculum.py  # 课程 checkpoint 汇总
 │
-├── paired_eval.py              # 同批回合的配对评测（支持 --max-steps / --hash-seeds / 多种观测）
-├── speed_curve_1200.py         # 各蓝车速度下的成功率曲线
-├── compare_models.py           # 九模型横评
-├── diag_collisions.py          # 撞击成因诊断
-├── monitor_behavior.py         # 行为 + 奖励信号监控（12 个奖励项逐项拆解）
-├── probe_budget.py             # 800→1200 的受控对照（含时间特征解耦）
-├── probe_brake_rule.py         # 诊断用：给策略加"提前刹车"规则能救多少
-├── verify_repro.py             # 可复现性四项检查
+├── archive/                        # 保留但不在主流程
+│   ├── legacy_pipeline/            # 3 月版独立脚本（RL_train / corner_penalty_train / viewer /
+│   │                               #   video / record …），已被 src/ 这套取代，互不 import
+│   └── superseded/                 # 本轮淘汰的：corner_obs_train.py（从零重训失败）、
+│                                   #   eval_speed_curve.py（800 步口径，被 speed_curve_1200.py 取代）
 │
-├── curriculum_speed_train.py   # 速度课程（8 级 + 顶层精修）
-├── budget1200_train.py         # 1200 步预算下的续训
-├── corner_aware_train.py       # 角点间隙奖励专项
-├── expand_obs_train.py         # 33→37 维加宽输入层热启动（角点间隙）
-├── ttc_obs_train.py            # 33→37 维角点 TTC 观测（本轮 A 方案）
-├── ttc_reward_train.py         # v3 奖励续训
-│
-├── configs/                    # 评测 spec（模型 + 归一化 + 观测模式）
-├── figures/                    # README / 报告用的图（按时间顺序编号）
-├── results/                    # 所有实验的 json（训练曲线、配对评测、诊断、manifest）
-├── docs/REPORT.md              # 完整实验报告（含全部负面结果与踩坑）
+├── configs/                        # 评测 spec（模型 + 归一化 + 观测模式）
+├── figures/                        # README / 报告用图（按时间顺序编号）
+├── results/                        # 所有实验 json（训练曲线、配对评测、诊断、manifest）
+├── docs/REPORT.md                  # 完整实验报告（含全部负面结果与踩坑）
 └── models/
-    ├── final_delivery/         # 交付：budget1200/（主）、alt_corner_ttc/（备选）、final_*（800 步时代）
-    ├── best_stage_12*/         # 早期九模型横评的原始 checkpoint
-    ├── curriculum_speed/       # 速度课程每一级的 checkpoint
-    ├── corner_obs_v2/          # 角点间隙观测（37 维，第 9 节）
-    ├── reward_v3/              # v3 奖励续训（每 60k 一个 checkpoint）
-    └── corner_ttc_obs/         # 角点 TTC 观测（每 100k 一个 checkpoint）
+    ├── final_delivery/             # 交付：budget1200/（主）、alt_corner_ttc/（备选）、final_*（800 步时代）
+    ├── best_stage_12*/             # 早期九模型横评的原始 checkpoint
+    ├── curriculum_speed/           # 速度课程每一级的 checkpoint
+    ├── corner_obs_v2/              # 角点间隙观测（37 维，报告 §9）
+    ├── reward_v3/                  # v3 奖励续训（每 60k 一个 checkpoint）
+    └── corner_ttc_obs/             # 角点 TTC 观测（每 100k 一个 checkpoint）
 ```
+
+**为什么不是标准 package**：这些是一次性实验脚本，文档里的命令要能直接复制执行。
+因此 `src/` 被当作**导入根**——根目录放共享模块，子目录按用途分组；每个脚本开头有 6 行
+`repo path bootstrap`，把 `src/` 与各子目录插进 `sys.path`。所以
+
+* `python src/evaluation/paired_eval.py ...` 在任意工作目录下都能跑；
+* 脚本内部的 `import curriculum_speed_train` / `from reward_v3 import REWARDS` 不用改；
+* 交互式使用（notebook / REPL）只需 `sys.path.insert(0, "src")`。
+
+输出路径（`models/`、`results/`、`figures/`）都是相对 cwd 的，**请从仓库根目录运行**。
 
 ---
 
