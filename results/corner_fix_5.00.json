@@ -1,0 +1,80 @@
+{
+  "init_model": "models/curriculum_speed/corner_fix_1.50/model.zip",
+  "target_speed": 5.0,
+  "reward": {
+    "progress": 40.0,
+    "align": 5.0,
+    "speed": 2.5,
+    "speed_gate": 0.8,
+    "intercept": 0.0,
+    "warning": 30.0,
+    "warning_zone": 0.12,
+    "stall": 2.0,
+    "step": 0.3,
+    "turn": 1.0,
+    "channel": 1.0,
+    "success": 3000.0,
+    "success_time": 2.0,
+    "collision": 700.0,
+    "early_collision": 500.0,
+    "corner": 50.0,
+    "corner_turn": 40.0,
+    "corner_warn": 0.45
+  },
+  "best": {
+    "episodes": 150,
+    "success_rate": 0.7066666666666667,
+    "mean_capture_time": 4.032830188679245,
+    "collision_rate": 0.22666666666666666,
+    "timeout_rate": 0.06666666666666667,
+    "steps": 180000
+  },
+  "history": [
+    {
+      "steps": 60000,
+      "episodes": 150,
+      "success_rate": 0.6666666666666666,
+      "mean_capture_time": 3.9002,
+      "collision_rate": 0.23333333333333334,
+      "timeout_rate": 0.1
+    },
+    {
+      "steps": 120000,
+      "episodes": 150,
+      "success_rate": 0.62,
+      "mean_capture_time": 3.8822580645161295,
+      "collision_rate": 0.2866666666666667,
+      "timeout_rate": 0.09333333333333334
+    },
+    {
+      "steps": 180000,
+      "episodes": 150,
+      "success_rate": 0.7066666666666667,
+      "mean_capture_time": 4.032830188679245,
+      "collision_rate": 0.22666666666666666,
+      "timeout_rate": 0.06666666666666667
+    },
+    {
+      "steps": 240000,
+      "episodes": 150,
+      "success_rate": 0.66,
+      "mean_capture_time": 3.8737373737373737,
+      "collision_rate": 0.22666666666666666,
+      "timeout_rate": 0.11333333333333333
+    },
+    {
+      "steps": 300000,
+      "episodes": 150,
+      "success_rate": 0.6933333333333334,
+      "mean_capture_time": 4.080480769230769,
+      "collision_rate": 0.23333333333333334,
+      "timeout_rate": 0.07333333333333333
+    }
+  ],
+  "val_seed0": 131000,
+  "trained_steps": 300000,
+  "lr": 5e-05,
+  "ent_coef": 0.002,
+  "seed": 42,
+  "elapsed_s": 818.9
+}

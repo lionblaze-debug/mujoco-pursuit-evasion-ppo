@@ -1,0 +1,384 @@
+{
+  "model": "models/best_stage_12_corner/best_model4.zip",
+  "speed": 1.5,
+  "episodes": 200,
+  "success": 149,
+  "crashes": [
+    {
+      "episode": 8,
+      "step": 190,
+      "corner_clear_prev": 0.013065861954990876,
+      "omega_prev": 2.2446837401745285,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.07583201085130092
+    },
+    {
+      "episode": 10,
+      "step": 467,
+      "corner_clear_prev": -0.03383799272198218,
+      "omega_prev": 1.469585575138601,
+      "speed_prev": 4.999999999999999,
+      "corner_clear_now": -0.02682630002229608
+    },
+    {
+      "episode": 17,
+      "step": 7,
+      "corner_clear_prev": 0.11494186030320697,
+      "omega_prev": 2.953125,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.11807865965533682
+    },
+    {
+      "episode": 22,
+      "step": 613,
+      "corner_clear_prev": -0.017209597334837623,
+      "omega_prev": 1.1218915602595827,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.01417708028190634
+    },
+    {
+      "episode": 23,
+      "step": 45,
+      "corner_clear_prev": -0.0069004065665418945,
+      "omega_prev": 2.9762472029853466,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.019121949618227108
+    },
+    {
+      "episode": 26,
+      "step": 18,
+      "corner_clear_prev": -0.034088314736810066,
+      "omega_prev": 2.9050066775953605,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.0282041566011908
+    },
+    {
+      "episode": 32,
+      "step": 309,
+      "corner_clear_prev": -0.0224012119561523,
+      "omega_prev": 2.3421478953980728,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.018222602784049413
+    },
+    {
+      "episode": 36,
+      "step": 303,
+      "corner_clear_prev": 0.031343663118004406,
+      "omega_prev": 2.951887616125836,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.07365735866247891
+    },
+    {
+      "episode": 43,
+      "step": 7,
+      "corner_clear_prev": -0.005279742752446137,
+      "omega_prev": 2.913695342838764,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.003421005035333491
+    },
+    {
+      "episode": 46,
+      "step": 128,
+      "corner_clear_prev": 0.008972806946231482,
+      "omega_prev": 2.6160789887404885,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.050653103298047175
+    },
+    {
+      "episode": 50,
+      "step": 32,
+      "corner_clear_prev": -0.046041185088777636,
+      "omega_prev": 2.240053696731036,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.037287723275713835
+    },
+    {
+      "episode": 55,
+      "step": 5,
+      "corner_clear_prev": -0.014719487042564872,
+      "omega_prev": 2.6198874445149016,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.012342376144692913
+    },
+    {
+      "episode": 61,
+      "step": 356,
+      "corner_clear_prev": -0.036128301340108915,
+      "omega_prev": 0.002999383311896864,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.029524941486264722
+    },
+    {
+      "episode": 63,
+      "step": 241,
+      "corner_clear_prev": -0.004585101584327567,
+      "omega_prev": 2.2704177016699063,
+      "speed_prev": 4.999999999999999,
+      "corner_clear_now": -0.003087029649219475
+    },
+    {
+      "episode": 68,
+      "step": 21,
+      "corner_clear_prev": 0.012853996859289007,
+      "omega_prev": 2.988600626567873,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.042513956214043414
+    },
+    {
+      "episode": 71,
+      "step": 4,
+      "corner_clear_prev": -0.0373093137453957,
+      "omega_prev": 2.625,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.03101672489935603
+    },
+    {
+      "episode": 73,
+      "step": 39,
+      "corner_clear_prev": 0.030003038160624995,
+      "omega_prev": 1.4616902222291202,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.03566829677725358
+    },
+    {
+      "episode": 74,
+      "step": 396,
+      "corner_clear_prev": 0.11819755715622587,
+      "omega_prev": 1.0432062233919044,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.12003528407754732
+    },
+    {
+      "episode": 79,
+      "step": 4,
+      "corner_clear_prev": 0.017159071501063883,
+      "omega_prev": 2.625,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.014606067214451235
+    },
+    {
+      "episode": 81,
+      "step": 18,
+      "corner_clear_prev": 0.08571248759237204,
+      "omega_prev": 2.2347301958230417,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.09331346950698038
+    },
+    {
+      "episode": 92,
+      "step": 17,
+      "corner_clear_prev": 0.007264959587987563,
+      "omega_prev": 2.240053417978862,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.018941452607299625
+    },
+    {
+      "episode": 95,
+      "step": 22,
+      "corner_clear_prev": 0.13387701125141316,
+      "omega_prev": 1.4800715998714362,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.13845144324845293
+    },
+    {
+      "episode": 99,
+      "step": 25,
+      "corner_clear_prev": -0.0014967313017497652,
+      "omega_prev": 2.8074693670044937,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.0005032269647569088
+    },
+    {
+      "episode": 102,
+      "step": 523,
+      "corner_clear_prev": -0.026538327252944915,
+      "omega_prev": 1.5408599647258476,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.021350864586412888
+    },
+    {
+      "episode": 107,
+      "step": 114,
+      "corner_clear_prev": 0.23298137329141722,
+      "omega_prev": 2.6160813736391186,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.2383675487025576
+    },
+    {
+      "episode": 111,
+      "step": 101,
+      "corner_clear_prev": -0.020234272343018223,
+      "omega_prev": 2.988122918553003,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.01671222019621954
+    },
+    {
+      "episode": 117,
+      "step": 502,
+      "corner_clear_prev": -0.030548519982650735,
+      "omega_prev": 2.9759446664591627,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.02474585980625843
+    },
+    {
+      "episode": 121,
+      "step": 112,
+      "corner_clear_prev": 0.007549120750726002,
+      "omega_prev": 1.4798248875147142,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.07687706343588341
+    },
+    {
+      "episode": 122,
+      "step": 490,
+      "corner_clear_prev": -0.013625280315440635,
+      "omega_prev": 2.999982757841805,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.010467130883176301
+    },
+    {
+      "episode": 123,
+      "step": 179,
+      "corner_clear_prev": -0.00688708593323617,
+      "omega_prev": 2.9040175020833914,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.0037945690321368186
+    },
+    {
+      "episode": 131,
+      "step": 34,
+      "corner_clear_prev": 0.0066709175047527935,
+      "omega_prev": 2.8582362510646004,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.03391102199952123
+    },
+    {
+      "episode": 135,
+      "step": 125,
+      "corner_clear_prev": -0.020757627142862667,
+      "omega_prev": 0.7301403273205302,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.014979828704289266
+    },
+    {
+      "episode": 137,
+      "step": 502,
+      "corner_clear_prev": -0.0015087584990345349,
+      "omega_prev": 1.4642800349855678,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.04909043345415043
+    },
+    {
+      "episode": 138,
+      "step": 93,
+      "corner_clear_prev": -0.031137033875440756,
+      "omega_prev": 2.8099781110378346,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.025088096117065528
+    },
+    {
+      "episode": 144,
+      "step": 16,
+      "corner_clear_prev": -0.001959871132462654,
+      "omega_prev": 2.810013356118729,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.0004929764996821628
+    },
+    {
+      "episode": 147,
+      "step": 398,
+      "corner_clear_prev": -0.014581064044256964,
+      "omega_prev": 2.530428209707865,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.0116267976690686
+    },
+    {
+      "episode": 149,
+      "step": 23,
+      "corner_clear_prev": -0.02663979378375725,
+      "omega_prev": 1.4798209986872806,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.020674066837867766
+    },
+    {
+      "episode": 150,
+      "step": 21,
+      "corner_clear_prev": 0.07639837935820137,
+      "omega_prev": 2.617365308183395,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.07990632760671212
+    },
+    {
+      "episode": 152,
+      "step": 42,
+      "corner_clear_prev": -9.740148365122714e-05,
+      "omega_prev": 2.620009007943151,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.0017104942020116365
+    },
+    {
+      "episode": 157,
+      "step": 9,
+      "corner_clear_prev": -0.02240885562230166,
+      "omega_prev": 2.6150944237476224,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.01828496022359638
+    },
+    {
+      "episode": 165,
+      "step": 6,
+      "corner_clear_prev": -0.019820362602803177,
+      "omega_prev": 1.4616558338617618,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.015087625217949818
+    },
+    {
+      "episode": 173,
+      "step": 34,
+      "corner_clear_prev": -0.02240097436886057,
+      "omega_prev": 2.270286133165593,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.01161368708073962
+    },
+    {
+      "episode": 182,
+      "step": 9,
+      "corner_clear_prev": -0.010255259052071475,
+      "omega_prev": 2.96484375,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.006331364615309143
+    },
+    {
+      "episode": 184,
+      "step": 323,
+      "corner_clear_prev": 0.24185911101498958,
+      "omega_prev": 2.807469472316124,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.24324313975324474
+    },
+    {
+      "episode": 186,
+      "step": 400,
+      "corner_clear_prev": -0.03155841705430901,
+      "omega_prev": 2.808687426199647,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.01710698958725948
+    },
+    {
+      "episode": 194,
+      "step": 11,
+      "corner_clear_prev": -0.03360581322450984,
+      "omega_prev": 1.469567732955443,
+      "speed_prev": 5.0,
+      "corner_clear_now": -0.027214360391222714
+    },
+    {
+      "episode": 196,
+      "step": 314,
+      "corner_clear_prev": -0.00019353017208101342,
+      "omega_prev": 2.999250154841679,
+      "speed_prev": 5.0,
+      "corner_clear_now": 0.0010847064339329915
+    }
+  ]
+}

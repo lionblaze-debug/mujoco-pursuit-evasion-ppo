@@ -1,0 +1,21 @@
+{
+  "speed": 1.5,
+  "episodes": 250,
+  "seed0": 210000,
+  "rows": {
+    "original_best": {
+      "episodes": 250,
+      "success_rate": 0.74,
+      "mean_capture_time": 2.8584864864864863,
+      "collision_rate": 0.22,
+      "timeout_rate": 0.04
+    },
+    "corner_obs_1.50": {
+      "episodes": 250,
+      "success_rate": 0.76,
+      "mean_capture_time": 2.879315789473684,
+      "collision_rate": 0.216,
+      "timeout_rate": 0.024
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "primary": {
+    "blue_speed": 5.0,
+    "red_speed_cap": 5.0,
+    "success_rate": 0.76,
+    "mean_capture_time": 3.770877192982456,
+    "collision_rate": 0.17333333333333334,
+    "timeout_rate": 0.06666666666666667,
+    "checkpoint_steps": 160000,
+    "model": "models/curriculum_speed/final_model.zip",
+    "vec_normalize": "models/curriculum_speed/final_vec_normalize.pkl"
+  },
+  "levels": [
+    {
+      "blue_speed": 1.5,
+      "success_rate": 0.86,
+      "mean_capture_time": 2.8266279069767446,
+      "collision_rate": 0.14,
+      "timeout_rate": 0.0,
+      "trained_steps": 60000
+    },
+    {
+      "blue_speed": 2.0,
+      "success_rate": 0.85,
+      "mean_capture_time": 3.2138823529411766,
+      "collision_rate": 0.14,
+      "timeout_rate": 0.01,
+      "trained_steps": 360000
+    },
+    {
+      "blue_speed": 2.5,
+      "success_rate": 0.85,
+      "mean_capture_time": 3.418941176470588,
+      "collision_rate": 0.14,
+      "timeout_rate": 0.01,
+      "trained_steps": 120000
+    },
+    {
+      "blue_speed": 3.0,
+      "success_rate": 0.82,
+      "mean_capture_time": 3.533536585365854,
+      "collision_rate": 0.16,
+      "timeout_rate": 0.02,
+      "trained_steps": 360000
+    },
+    {
+      "blue_speed": 3.5,
+      "success_rate": 0.82,
+      "mean_capture_time": 3.632317073170732,
+      "collision_rate": 0.14,
+      "timeout_rate": 0.04,
+      "trained_steps": 360000
+    },
+    {
+      "blue_speed": 3.8,
+      "success_rate": 0.78,
+      "mean_capture_time": 3.7544871794871795,
+      "collision_rate": 0.18,
+      "timeout_rate": 0.04,
+      "trained_steps": 360000
+    },
+    {
+      "blue_speed": 4.4,
+      "success_rate": 0.74,
+      "mean_capture_time": 3.681216216216216,
+      "collision_rate": 0.18,
+      "timeout_rate": 0.08,
+      "trained_steps": 360000
+    },
+    {
+      "blue_speed": 5.0,
+      "success_rate": 0.74,
+      "mean_capture_time": 3.902567567567568,
+      "collision_rate": 0.21,
+      "timeout_rate": 0.05,
+      "trained_steps": 360000
+    }
+  ],
+  "config": {
+    "init_model": "models/best_stage_12_corner/best_model4.zip",
+    "init_norm": "models/best_stage_12_corner/best_vec_normalize4.pkl",
+    "seed": 42,
+    "n_envs": 8,
+    "lr": 0.0001,
+    "ent_coef": 0.003,
+    "gate": 0.85,
+    "floor": 0.72,
+    "speeds": [
+      1.5,
+      2.0,
+      2.5,
+      3.0,
+      3.5,
+      3.8,
+      4.4,
+      5.0
+    ],
+    "reward": {
+      "progress": 45.0,
+      "align": 5.0,
+      "speed": 3.0,
+      "speed_gate": 0.7,
+      "intercept": 1.2,
+      "warning": 30.0,
+      "warning_zone": 0.12,
+      "stall": 2.0,
+      "step": 0.45,
+      "turn": 0.8,
+      "channel": 1.0,
+      "success": 2500.0,
+      "success_time": 2.5,
+      "collision": 700.0,
+      "early_collision": 500.0
+    },
+    "n_steps": 2048,
+    "batch_size": 256,
+    "n_epochs": 4,
+    "gamma": 0.99,
+    "gae_lambda": 0.98,
+    "eval_seeds": "50000..+99",
+    "versions": {
+      "python": "3.9.13",
+      "torch": "2.8.0+cpu",
+      "mujoco": "2.3.7",
+      "sb3": "2.7.1"
+    }
+  },
+  "headline": {
+    "note": "independent holdout evaluation (deterministic, shared episodes per speed)",
+    "blue_1.5_mps": {
+      "original_best": 0.78,
+      "curriculum_final": 0.765,
+      "n": 200,
+      "seed0": 80000
+    },
+    "blue_3.8_mps": {
+      "original_best": 0.75,
+      "curriculum_final": 0.705,
+      "n": 200,
+      "seed0": 80000
+    },
+    "blue_5.0_mps": {
+      "original_best": 0.734,
+      "curriculum_final": 0.72,
+      "n": 350,
+      "detail": "original 72.0%(n=200,seed0=90000)+75.3%(n=150,seed0=120000); curriculum 69.5%(n=200,90000)+75.3%(n=150,120000)"
+    },
+    "red_speed": {
+      "nominal_cap_mps": 5.0,
+      "measured_mean_success_mps": 3.78
+    }
+  },
+  "decision": {
+    "rule": "if the equal-speed continuation is not better than the original, ship the original",
+    "chosen": "models/final_delivery/final_model.zip = models/best_stage_12_corner/best_model4.zip",
+    "evidence_5.0_mps_n300_hashed_seeds": {
+      "original_best": 0.693,
+      "corner_fix_1.50": 0.697,
+      "corner_fix_5.00": 0.65,
+      "curriculum_final": 0.63
+    },
+    "evidence_5.0_mps_n200_seeds_150000": {
+      "original_best": 0.63,
+      "corner_fix_1.50": 0.675,
+      "corner_fix_5.00": 0.7,
+      "curriculum_final": 0.665
+    },
+    "note": "seed-set variance is +-6 pt; the only stable conclusion is that 5.0 m/s fine-tuning does not beat the original",
+    "spawn_overlap_fixed": true
+  }
+}

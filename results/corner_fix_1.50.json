@@ -1,0 +1,72 @@
+{
+  "init_model": "models/best_stage_12_corner/best_model4.zip",
+  "target_speed": 1.5,
+  "reward": {
+    "progress": 40.0,
+    "align": 5.0,
+    "speed": 2.5,
+    "speed_gate": 0.8,
+    "intercept": 0.0,
+    "warning": 30.0,
+    "warning_zone": 0.12,
+    "stall": 2.0,
+    "step": 0.3,
+    "turn": 1.0,
+    "channel": 1.0,
+    "success": 3000.0,
+    "success_time": 2.0,
+    "collision": 700.0,
+    "early_collision": 500.0,
+    "corner": 25.0,
+    "corner_turn": 20.0,
+    "corner_warn": 0.45
+  },
+  "best": {
+    "episodes": 150,
+    "success_rate": 0.8266666666666667,
+    "mean_capture_time": 2.951209677419355,
+    "collision_rate": 0.15333333333333332,
+    "timeout_rate": 0.02,
+    "steps": 180000
+  },
+  "history": [
+    {
+      "steps": 60000,
+      "episodes": 150,
+      "success_rate": 0.76,
+      "mean_capture_time": 2.753245614035088,
+      "collision_rate": 0.22666666666666666,
+      "timeout_rate": 0.013333333333333334
+    },
+    {
+      "steps": 120000,
+      "episodes": 150,
+      "success_rate": 0.8066666666666666,
+      "mean_capture_time": 2.8376859504132232,
+      "collision_rate": 0.16666666666666666,
+      "timeout_rate": 0.02666666666666667
+    },
+    {
+      "steps": 180000,
+      "episodes": 150,
+      "success_rate": 0.8266666666666667,
+      "mean_capture_time": 2.951209677419355,
+      "collision_rate": 0.15333333333333332,
+      "timeout_rate": 0.02
+    },
+    {
+      "steps": 240000,
+      "episodes": 150,
+      "success_rate": 0.76,
+      "mean_capture_time": 2.8406140350877194,
+      "collision_rate": 0.22,
+      "timeout_rate": 0.02
+    }
+  ],
+  "val_seed0": 130000,
+  "trained_steps": 240000,
+  "lr": 5e-05,
+  "ent_coef": 0.002,
+  "seed": 42,
+  "elapsed_s": 755.1
+}

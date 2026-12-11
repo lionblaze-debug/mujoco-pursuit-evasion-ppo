@@ -1,0 +1,6 @@
+[
+  ["delivered_33d", "models/final_delivery/budget1200/model.zip", "models/final_delivery/budget1200/vec_normalize.pkl", 1.5, 0, 0],
+  ["corner_obs_v2_37d", "models/corner_obs_v2/v2_5.00.zip", "models/corner_obs_v2/speed_5.00_vec_normalize.pkl", 5.0, 1, 0],
+  ["reward_v3_33d", "models/reward_v3/speed_5.00/model.zip", "models/reward_v3/speed_5.00/vec_normalize.pkl", 5.0, 0, 0],
+  ["ttc_obs_37d", "models/final_delivery/alt_corner_ttc/model.zip", "models/final_delivery/alt_corner_ttc/vec_normalize.pkl", 5.0, 0, 1]
+]

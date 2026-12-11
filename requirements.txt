@@ -1,0 +1,10 @@
+numpy==2.0.2
+torch==2.8.0
+mujoco==2.3.7
+gymnasium==0.29.1
+stable-baselines3==2.7.1
+matplotlib==3.9.2
+pandas==2.3.3
+scipy==1.13.1
+# optional, only needed if you re-enable tensorboard logging
+# tensorboard==2.20.0

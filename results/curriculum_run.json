@@ -1,0 +1,164 @@
+{
+  "config": {
+    "init_model": "models/best_stage_12_corner/best_model4.zip",
+    "init_norm": "models/best_stage_12_corner/best_vec_normalize4.pkl",
+    "seed": 42,
+    "n_envs": 8,
+    "lr": 0.0001,
+    "ent_coef": 0.003,
+    "gate": 0.85,
+    "floor": 0.72,
+    "speeds": [
+      1.5,
+      2.0,
+      2.5,
+      3.0,
+      3.5,
+      3.8,
+      4.4,
+      5.0
+    ],
+    "reward": {
+      "progress": 45.0,
+      "align": 5.0,
+      "speed": 3.0,
+      "speed_gate": 0.7,
+      "intercept": 1.2,
+      "warning": 30.0,
+      "warning_zone": 0.12,
+      "stall": 2.0,
+      "step": 0.45,
+      "turn": 0.8,
+      "channel": 1.0,
+      "success": 2500.0,
+      "success_time": 2.5,
+      "collision": 700.0,
+      "early_collision": 500.0
+    },
+    "n_steps": 2048,
+    "batch_size": 256,
+    "n_epochs": 4,
+    "gamma": 0.99,
+    "gae_lambda": 0.98,
+    "eval_seeds": "50000..+99",
+    "versions": {
+      "python": "3.9.13",
+      "torch": "2.8.0+cpu",
+      "mujoco": "2.3.7",
+      "sb3": "2.7.1"
+    }
+  },
+  "stages": [
+    {
+      "target_speed": 1.5,
+      "trained_steps": 60000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.86,
+        "mean_capture_time": 2.8266279069767446,
+        "collision_rate": 0.14,
+        "timeout_rate": 0.0,
+        "steps": 60000
+      },
+      "elapsed_s": 176.4
+    },
+    {
+      "target_speed": 2.0,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.85,
+        "mean_capture_time": 3.2138823529411766,
+        "collision_rate": 0.14,
+        "timeout_rate": 0.01,
+        "steps": 60000
+      },
+      "elapsed_s": 811.3
+    },
+    {
+      "target_speed": 2.5,
+      "trained_steps": 120000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.85,
+        "mean_capture_time": 3.418941176470588,
+        "collision_rate": 0.14,
+        "timeout_rate": 0.01,
+        "steps": 120000
+      },
+      "elapsed_s": 1022.3
+    },
+    {
+      "target_speed": 3.0,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.82,
+        "mean_capture_time": 3.533536585365854,
+        "collision_rate": 0.16,
+        "timeout_rate": 0.02,
+        "steps": 180000
+      },
+      "elapsed_s": 1649.8
+    },
+    {
+      "target_speed": 3.5,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.82,
+        "mean_capture_time": 3.632317073170732,
+        "collision_rate": 0.14,
+        "timeout_rate": 0.04,
+        "steps": 120000
+      },
+      "elapsed_s": 2170.4
+    },
+    {
+      "target_speed": 3.8,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.78,
+        "mean_capture_time": 3.7544871794871795,
+        "collision_rate": 0.18,
+        "timeout_rate": 0.04,
+        "steps": 120000
+      },
+      "elapsed_s": 2523.6
+    },
+    {
+      "target_speed": 4.4,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.74,
+        "mean_capture_time": 3.681216216216216,
+        "collision_rate": 0.18,
+        "timeout_rate": 0.08,
+        "steps": 60000
+      },
+      "elapsed_s": 2879.2
+    },
+    {
+      "target_speed": 5.0,
+      "trained_steps": 360000,
+      "best": {
+        "episodes": 100,
+        "success_rate": 0.74,
+        "mean_capture_time": 3.902567567567568,
+        "collision_rate": 0.21,
+        "timeout_rate": 0.05,
+        "steps": 180000
+      },
+      "elapsed_s": 3426.1
+    }
+  ],
+  "final": {
+    "target_speed": 2.5,
+    "success_rate": 0.85,
+    "mean_capture_time": 3.418941176470588,
+    "model": "models/curriculum_speed/final_model.zip",
+    "vec_normalize": "models/curriculum_speed/final_vec_normalize.pkl"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "model": "models/final_delivery/final_model.zip",
+  "speed": 5.0,
+  "episodes": 250,
+  "seed0": 220000,
+  "hash_seeds": true,
+  "rows": {
+    "A_800_800": {
+      "success_rate": 0.668,
+      "collision_rate": 0.272,
+      "timeout_rate": 0.06,
+      "mean_capture_time": 3.8276646706586823,
+      "max_steps": 800,
+      "time_norm_steps": 800
+    },
+    "B_1200_800": {
+      "success_rate": 0.688,
+      "collision_rate": 0.304,
+      "timeout_rate": 0.008,
+      "mean_capture_time": 4.009767441860465,
+      "max_steps": 1200,
+      "time_norm_steps": 800
+    },
+    "C_1200_1200": {
+      "success_rate": 0.664,
+      "collision_rate": 0.296,
+      "timeout_rate": 0.04,
+      "mean_capture_time": 4.085361445783132,
+      "max_steps": 1200,
+      "time_norm_steps": 1200
+    }
+  }
+}

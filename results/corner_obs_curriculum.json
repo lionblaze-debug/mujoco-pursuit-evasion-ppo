@@ -1,0 +1,199 @@
+{
+  "config": {
+    "seed": 42,
+    "n_envs": 8,
+    "obs_dim": 37,
+    "obs_note": "indices 33..36 = footprint corner clearance /2 clipped to [0,1]",
+    "reward": {
+      "progress": 40.0,
+      "align": 5.0,
+      "speed": 2.5,
+      "speed_gate": 0.8,
+      "intercept": 0.0,
+      "warning": 30.0,
+      "warning_zone": 0.12,
+      "stall": 2.0,
+      "step": 0.3,
+      "turn": 1.0,
+      "channel": 1.0,
+      "success": 3000.0,
+      "success_time": 2.0,
+      "collision": 700.0,
+      "early_collision": 500.0,
+      "corner": 30.0,
+      "corner_turn": 25.0,
+      "corner_warn": 0.45
+    },
+    "stages": [
+      {
+        "name": "S01_static_shrinking4.0",
+        "speed": 0.0,
+        "obs": 0,
+        "sd": 4.0,
+        "steps": 60000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S02_static_shrinking3.0",
+        "speed": 0.0,
+        "obs": 0,
+        "sd": 3.0,
+        "steps": 60000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S03_static_shrinking2.0",
+        "speed": 0.0,
+        "obs": 0,
+        "sd": 2.0,
+        "steps": 60000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S04_slow0.3",
+        "speed": 0.3,
+        "obs": 0,
+        "sd": 2.0,
+        "steps": 80000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S05_slow0.6",
+        "speed": 0.6,
+        "obs": 0,
+        "sd": 1.5,
+        "steps": 100000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S06_1.0_obs4",
+        "speed": 1.0,
+        "obs": 4,
+        "sd": 1.5,
+        "steps": 150000,
+        "lr": 0.0003,
+        "ent": 0.01
+      },
+      {
+        "name": "S07_1.5_obs8",
+        "speed": 1.5,
+        "obs": 8,
+        "sd": 1.0,
+        "steps": 250000,
+        "lr": 0.00025,
+        "ent": 0.006
+      },
+      {
+        "name": "S08_1.5_obs12",
+        "speed": 1.5,
+        "obs": 12,
+        "sd": 1.0,
+        "steps": 300000,
+        "lr": 0.00025,
+        "ent": 0.006
+      },
+      {
+        "name": "S09_1.5_obs16",
+        "speed": 1.5,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 400000,
+        "lr": 0.0002,
+        "ent": 0.006
+      },
+      {
+        "name": "S10_speed2.0",
+        "speed": 2.0,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 200000,
+        "lr": 0.0002,
+        "ent": 0.005
+      },
+      {
+        "name": "S11_speed2.5",
+        "speed": 2.5,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 200000,
+        "lr": 0.0002,
+        "ent": 0.005
+      },
+      {
+        "name": "S12_speed3.0",
+        "speed": 3.0,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 220000,
+        "lr": 0.00015,
+        "ent": 0.004
+      },
+      {
+        "name": "S13_speed3.8",
+        "speed": 3.8,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 240000,
+        "lr": 0.00015,
+        "ent": 0.004
+      },
+      {
+        "name": "S14_speed5.0",
+        "speed": 5.0,
+        "obs": 16,
+        "sd": 1.0,
+        "steps": 320000,
+        "lr": 0.00015,
+        "ent": 0.004
+      }
+    ],
+    "net_arch": [
+      64,
+      64
+    ],
+    "n_steps": 1024,
+    "batch_size": 256,
+    "n_epochs": 6,
+    "versions": {
+      "torch": "2.8.0+cpu",
+      "sb3": "2.7.1"
+    }
+  },
+  "stages": [
+    {
+      "name": "S01_static_shrinking4.0",
+      "speed": 0.0,
+      "obstacles": 0,
+      "success_distance": 4.0,
+      "steps": 60000,
+      "eval": {
+        "episodes": 50,
+        "success_rate": 0.0,
+        "mean_capture_time": 0.0,
+        "collision_rate": 0.18,
+        "timeout_rate": 0.82
+      },
+      "elapsed_s": 227.7
+    },
+    {
+      "name": "S02_static_shrinking3.0",
+      "speed": 0.0,
+      "obstacles": 0,
+      "success_distance": 3.0,
+      "steps": 60000,
+      "eval": {
+        "episodes": 50,
+        "success_rate": 0.06,
+        "mean_capture_time": 5.526666666666666,
+        "collision_rate": 0.32,
+        "timeout_rate": 0.62
+      },
+      "elapsed_s": 380.3
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "init_model": "models/final_delivery/final_model.zip",
+  "obs_dim": 37,
+  "reward": {
+    "progress": 40.0,
+    "align": 5.0,
+    "speed": 2.5,
+    "speed_gate": 0.8,
+    "intercept": 0.0,
+    "warning": 30.0,
+    "warning_zone": 0.12,
+    "stall": 2.0,
+    "step": 0.3,
+    "turn": 1.0,
+    "channel": 1.0,
+    "success": 3000.0,
+    "success_time": 2.0,
+    "collision": 700.0,
+    "early_collision": 500.0,
+    "corner": 30.0,
+    "corner_turn": 25.0,
+    "corner_warn": 0.45
+  },
+  "seed": 42,
+  "n_envs": 16,
+  "identity_dAction": 0.0,
+  "identity_dValue": 0.0,
+  "speed_1.50": {
+    "best": {
+      "episodes": 150,
+      "success_rate": 0.8333333333333334,
+      "mean_capture_time": 2.9024,
+      "collision_rate": 0.16,
+      "timeout_rate": 0.006666666666666667,
+      "steps": 240000
+    },
+    "history": [
+      {
+        "steps": 80000,
+        "episodes": 150,
+        "success_rate": 0.7933333333333333,
+        "mean_capture_time": 2.83218487394958,
+        "collision_rate": 0.17333333333333334,
+        "timeout_rate": 0.03333333333333333
+      },
+      {
+        "steps": 160000,
+        "episodes": 150,
+        "success_rate": 0.8066666666666666,
+        "mean_capture_time": 2.888429752066116,
+        "collision_rate": 0.18,
+        "timeout_rate": 0.013333333333333334
+      },
+      {
+        "steps": 240000,
+        "episodes": 150,
+        "success_rate": 0.8333333333333334,
+        "mean_capture_time": 2.9024,
+        "collision_rate": 0.16,
+        "timeout_rate": 0.006666666666666667
+      }
+    ],
+    "seconds": 302.5
+  },
+  "speed_5.00": {
+    "best": {
+      "episodes": 150,
+      "success_rate": 0.7133333333333334,
+      "mean_capture_time": 4.068878504672897,
+      "collision_rate": 0.23333333333333334,
+      "timeout_rate": 0.05333333333333334,
+      "steps": 320000
+    },
+    "history": [
+      {
+        "steps": 80000,
+        "episodes": 150,
+        "success_rate": 0.66,
+        "mean_capture_time": 4.0212121212121215,
+        "collision_rate": 0.26,
+        "timeout_rate": 0.08
+      },
+      {
+        "steps": 160000,
+        "episodes": 150,
+        "success_rate": 0.6666666666666666,
+        "mean_capture_time": 4.0757,
+        "collision_rate": 0.24666666666666667,
+        "timeout_rate": 0.08666666666666667
+      },
+      {
+        "steps": 240000,
+        "episodes": 150,
+        "success_rate": 0.7066666666666667,
+        "mean_capture_time": 3.9940566037735854,
+        "collision_rate": 0.22,
+        "timeout_rate": 0.07333333333333333
+      },
+      {
+        "steps": 320000,
+        "episodes": 150,
+        "success_rate": 0.7133333333333334,
+        "mean_capture_time": 4.068878504672897,
+        "collision_rate": 0.23333333333333334,
+        "timeout_rate": 0.05333333333333334
+      }
+    ],
+    "seconds": 766.5
+  }
+}

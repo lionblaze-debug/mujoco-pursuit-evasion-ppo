@@ -1,0 +1,107 @@
+{
+  "delivered": {
+    "path": "models/final_delivery/budget1200/model.zip",
+    "obs_dim": 33,
+    "episode_budget_steps": 1200,
+    "episode_budget_seconds": 12.0,
+    "success_by_blue_speed": {
+      "1.5": 0.735,
+      "2.5": 0.725,
+      "3.8": 0.715,
+      "5.0": 0.66
+    },
+    "collision_by_blue_speed": {
+      "1.5": 0.25,
+      "2.5": 0.25,
+      "3.8": 0.26,
+      "5.0": 0.335
+    },
+    "capture_time_by_blue_speed": {
+      "1.5": 2.994,
+      "2.5": 3.377,
+      "3.8": 3.933,
+      "5.0": 4.103
+    },
+    "provenance": {
+      "file": "results/speed_curve_1200.json",
+      "seeds": "310000+",
+      "n_per_point": 200
+    }
+  },
+  "heldout_5mps": {
+    "delivered_mean": 72.8,
+    "ttc_obs_alt_mean": 74.8,
+    "delta_pt": 2.0,
+    "set_a": {
+      "seeds": "290000+",
+      "n": 250,
+      "delivered": 73.6,
+      "alt": 75.6,
+      "mcnemar_p": 0.551
+    },
+    "set_b": {
+      "seeds": "300000+",
+      "n": 250,
+      "delivered": 72.0,
+      "alt": 74.0,
+      "mcnemar_p": 0.533
+    },
+    "pooled": {
+      "n": 500,
+      "delivered": 72.8,
+      "alt": 74.8,
+      "mcnemar_p": 0.332,
+      "discordant": "+48 / -38"
+    },
+    "provenance": {
+      "files": [
+        "results/ttcobs_paired_5.json",
+        "results/ttcobs_paired_5_seed300k.json"
+      ]
+    }
+  },
+  "budget_800_to_1200": {
+    "note": "same weights, same episodes (seeds 220000+, n=250), only the truncation horizon changes",
+    "original_33d": {
+      "800": 0.668,
+      "1200_timefeat800": 0.688,
+      "1200_timefeat1200": 0.664
+    },
+    "corner_obs_37d": {
+      "800": 0.676,
+      "1200_timefeat800": 0.708,
+      "1200_timefeat1200": 0.716
+    },
+    "timeout_rate_800_vs_1200": [
+      0.06,
+      0.008
+    ],
+    "provenance": {
+      "files": [
+        "results/budget_probe_original_5.json",
+        "results/budget_probe_cornerobs_5.json"
+      ]
+    }
+  },
+  "reproducibility": {
+    "all_pass": true,
+    "env_trajectory_hash": "86f97bfcfce0b4fb",
+    "eval_episodes_checked": 60,
+    "eval_mismatches": 0,
+    "train_same_seed_identical": true,
+    "train_other_seed_differs": true,
+    "policy_hash_20k": "8f0b01a98adc6eb9",
+    "provenance": {
+      "file": "results/repro_manifest.json"
+    }
+  },
+  "environment": {
+    "python": "3.9.13",
+    "numpy": "2.0.2",
+    "torch": "2.8.0",
+    "stable_baselines3": "2.7.1",
+    "mujoco": "2.3.7",
+    "gymnasium": "0.29.1",
+    "matplotlib": "3.9.2"
+  }
+}

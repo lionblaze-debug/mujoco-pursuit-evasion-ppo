@@ -1,0 +1,73 @@
+{
+  "label": "curriculum",
+  "model": "models/curriculum_speed/level_5.00_polish/model.zip",
+  "norm": "models/curriculum_speed/level_5.00_polish/vec_normalize.pkl",
+  "level_speed": 5.0,
+  "episodes": 100,
+  "rows": [
+    {
+      "episodes": 100,
+      "success_rate": 0.83,
+      "mean_capture_time": 2.8910843373493975,
+      "collision_rate": 0.13,
+      "timeout_rate": 0.04,
+      "target_speed": 1.5
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.83,
+      "mean_capture_time": 3.1033734939759037,
+      "collision_rate": 0.13,
+      "timeout_rate": 0.04,
+      "target_speed": 2.0
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.79,
+      "mean_capture_time": 3.317721518987342,
+      "collision_rate": 0.15,
+      "timeout_rate": 0.06,
+      "target_speed": 2.5
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.73,
+      "mean_capture_time": 3.3924657534246574,
+      "collision_rate": 0.19,
+      "timeout_rate": 0.08,
+      "target_speed": 3.0
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.76,
+      "mean_capture_time": 3.559078947368421,
+      "collision_rate": 0.18,
+      "timeout_rate": 0.06,
+      "target_speed": 3.5
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.72,
+      "mean_capture_time": 3.5702777777777777,
+      "collision_rate": 0.22,
+      "timeout_rate": 0.06,
+      "target_speed": 3.8
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.71,
+      "mean_capture_time": 3.745633802816901,
+      "collision_rate": 0.21,
+      "timeout_rate": 0.08,
+      "target_speed": 4.4
+    },
+    {
+      "episodes": 100,
+      "success_rate": 0.68,
+      "mean_capture_time": 3.6545588235294115,
+      "collision_rate": 0.24,
+      "timeout_rate": 0.08,
+      "target_speed": 5.0
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "config": {
+    "episodes": 250,
+    "seed0": 280000,
+    "speed": 5.0,
+    "model": "models/final_delivery/budget1200/model.zip",
+    "note": "partial grid: the first brake row already answered the question, the rest was stopped"
+  },
+  "rows": {
+    "off": {
+      "success_rate": 0.6920000000000001,
+      "collision_rate": 0.272,
+      "timeout_rate": 0.036000000000000004,
+      "mean_capture_time": 4.14
+    },
+    "scale_0.4": {
+      "success_rate": 0.44,
+      "collision_rate": 0.272,
+      "timeout_rate": 0.28800000000000003,
+      "mean_capture_time": 7.34
+    }
+  }
+}

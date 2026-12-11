@@ -1,0 +1,40 @@
+{
+  "delivered": "models/final_delivery/budget1200/model.zip",
+  "norm": "models/final_delivery/budget1200/vec_normalize.pkl",
+  "speed": 5.0,
+  "max_steps": 1200,
+  "checks": {
+    "env": {
+      "trajectory_hash": "86f97bfcfce0b4fb70c9da30ed1ba5cacc965479be3f0cc98491d47d1b3cc54b",
+      "pass": true
+    },
+    "eval": {
+      "episodes": 60,
+      "mismatches": 0,
+      "first_mismatch": null,
+      "success_rate": 0.75,
+      "stored_success_rate": 0.75,
+      "pass": true
+    },
+    "train": {
+      "seed": 42,
+      "hash": "8f0b01a98adc6eb9",
+      "same_seed_identical": true,
+      "other_seed_differs": true,
+      "pass": true
+    }
+  },
+  "artefacts": {
+    "models/final_delivery/budget1200/model.zip": "782330f9b3fca99d62a1313638852d310fd31d57350576184b1ded786edb7397",
+    "models/final_delivery/budget1200/vec_normalize.pkl": "c7749dc6ef175538482a6d0d61f63411d61252a5cf399227300aa79a19bbef4f",
+    "models/final_delivery/final_model.zip": "782330f9b3fca99d62a1313638852d310fd31d57350576184b1ded786edb7397",
+    "models/final_delivery/final_vec_normalize.pkl": "c7749dc6ef175538482a6d0d61f63411d61252a5cf399227300aa79a19bbef4f",
+    "models/final_delivery/alt_corner_ttc/model.zip": "0cb024cdfc3aebc6cd5373d33208bd054c77366e31fba5964762717f9b20fa57",
+    "models/final_delivery/alt_corner_ttc/vec_normalize.pkl": "b0d4c2bb582bdffe40fc7aa87985bff68ecd4c6542df17ef154b44370b38b931",
+    "results/ttcobs_paired_5.json": "78a5a8c86d8210941be48681eb9a2ffa51c661671619bf86748fa0f9adb0b71a",
+    "results/ttcobs_paired_5_seed300k.json": "ba64cc56cff8aba65325f3712b8ed443bebb66be1f4eeb0e074de43bb15ef307",
+    "results/final_b1200_paired_5.json": "ecb24099bcdc7a5d2c139238c558db25032f7c29aba1057ed39e1c8bd511a2b7",
+    "results/behavior_monitor_5.json": "84a06cb11307cdaade612fea34d2894cf3faa97c7ce269ba0adc986461b17114"
+  },
+  "all_pass": true
+}

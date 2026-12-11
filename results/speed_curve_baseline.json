@@ -1,0 +1,41 @@
+{
+  "label": "baseline",
+  "model": "models/best_stage_12_corner/best_model4.zip",
+  "norm": "models/best_stage_12_corner/best_vec_normalize4.pkl",
+  "level_speed": 1.5,
+  "episodes": 60,
+  "rows": [
+    {
+      "episodes": 60,
+      "success_rate": 0.75,
+      "mean_capture_time": 2.7246666666666663,
+      "collision_rate": 0.21666666666666667,
+      "timeout_rate": 0.03333333333333333,
+      "target_speed": 1.5
+    },
+    {
+      "episodes": 60,
+      "success_rate": 0.75,
+      "mean_capture_time": 3.139111111111111,
+      "collision_rate": 0.23333333333333334,
+      "timeout_rate": 0.016666666666666666,
+      "target_speed": 2.5
+    },
+    {
+      "episodes": 60,
+      "success_rate": 0.6333333333333333,
+      "mean_capture_time": 3.430263157894737,
+      "collision_rate": 0.31666666666666665,
+      "timeout_rate": 0.05,
+      "target_speed": 3.8
+    },
+    {
+      "episodes": 60,
+      "success_rate": 0.6166666666666667,
+      "mean_capture_time": 3.575945945945946,
+      "collision_rate": 0.2833333333333333,
+      "timeout_rate": 0.1,
+      "target_speed": 5.0
+    }
+  ]
+}

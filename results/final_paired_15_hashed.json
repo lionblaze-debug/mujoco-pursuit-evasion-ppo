@@ -1,0 +1,28 @@
+{
+  "speed": 1.5,
+  "episodes": 300,
+  "seed0": 200000,
+  "rows": {
+    "original_best": {
+      "episodes": 300,
+      "success_rate": 0.74,
+      "mean_capture_time": 2.922117117117117,
+      "collision_rate": 0.24666666666666667,
+      "timeout_rate": 0.013333333333333334
+    },
+    "corner_fix_1.50": {
+      "episodes": 300,
+      "success_rate": 0.7533333333333333,
+      "mean_capture_time": 2.9155752212389383,
+      "collision_rate": 0.23,
+      "timeout_rate": 0.016666666666666666
+    },
+    "corner_fix_5.00": {
+      "episodes": 300,
+      "success_rate": 0.75,
+      "mean_capture_time": 2.9588444444444444,
+      "collision_rate": 0.22666666666666666,
+      "timeout_rate": 0.023333333333333334
+    }
+  }
+}

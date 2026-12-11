@@ -1,0 +1,2164 @@
+{
+  "config": {
+    "model": "models/final_delivery/budget1200_alt_cornerobs/model.zip",
+    "norm": "models/final_delivery/budget1200_alt_cornerobs/vec_normalize.pkl",
+    "level_speed": 5.0,
+    "speed": 5.0,
+    "episodes": 200,
+    "seed0": 260000,
+    "max_steps": 1200,
+    "corner_obs": 1,
+    "out": "results/behavior_monitor_5_alt.json",
+    "fig": "results/behavior_monitor_alt.png"
+  },
+  "summary": {
+    "episodes": 200,
+    "counts": {
+      "success": 141,
+      "collision": 51,
+      "timeout": 8
+    },
+    "rates": {
+      "success": 0.705,
+      "collision": 0.255,
+      "timeout": 0.04
+    },
+    "reward": {
+      "success": {
+        "progress": {
+          "episode_total": 229.85413659058608,
+          "per_step": 0.5529959434755685
+        },
+        "align": {
+          "episode_total": 1459.7615449454522,
+          "per_step": 3.5119760069157056
+        },
+        "speed": {
+          "episode_total": 538.8314552244539,
+          "per_step": 1.2963508657096934
+        },
+        "intercept": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "warning": {
+          "episode_total": -100.91903186031462,
+          "per_step": -0.24279665385200336
+        },
+        "corner": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "stall": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "step": {
+          "episode_total": -124.69574468085129,
+          "per_step": -0.30000000000000054
+        },
+        "turn": {
+          "episode_total": -413.13831341351175,
+          "per_step": -0.9939512718839927
+        },
+        "channel": {
+          "episode_total": 22.711937900088323,
+          "per_step": 0.05464165106407858
+        },
+        "success": {
+          "episode_total": 4568.695035460993,
+          "per_step": 10.991622161175286
+        },
+        "collision": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "_return": {
+          "episode_total": 6181.101020166897,
+          "per_step": 18.118365053180664
+        },
+        "_steps": 415.65248226950354
+      },
+      "collision": {
+        "progress": {
+          "episode_total": 31.00242251752137,
+          "per_step": 0.12175601019510164
+        },
+        "align": {
+          "episode_total": 753.8433422482406,
+          "per_step": 2.960573729759762
+        },
+        "speed": {
+          "episode_total": 285.34561279754195,
+          "per_step": 1.1206396313471922
+        },
+        "intercept": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "warning": {
+          "episode_total": -93.21262465667188,
+          "per_step": -0.366074530840156
+        },
+        "corner": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "stall": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "step": {
+          "episode_total": -76.38823529411764,
+          "per_step": -0.29999999999999993
+        },
+        "turn": {
+          "episode_total": -253.0374547909288,
+          "per_step": -0.9937555979006136
+        },
+        "channel": {
+          "episode_total": 10.630095826184323,
+          "per_step": 0.041747642625550634
+        },
+        "success": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "collision": {
+          "episode_total": -736.7647058823529,
+          "per_step": -2.893500693054058
+        },
+        "_return": {
+          "episode_total": -78.581547234583,
+          "per_step": -22.75906148880773
+        },
+        "_steps": 254.62745098039215
+      },
+      "timeout": {
+        "progress": {
+          "episode_total": 19.94179614502422,
+          "per_step": 0.01661816345418685
+        },
+        "align": {
+          "episode_total": 4385.706642599402,
+          "per_step": 3.6547555354995014
+        },
+        "speed": {
+          "episode_total": 1612.9463052944952,
+          "per_step": 1.344121921078746
+        },
+        "intercept": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "warning": {
+          "episode_total": -144.5534503469246,
+          "per_step": -0.12046120862243716
+        },
+        "corner": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "stall": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "step": {
+          "episode_total": -360.00000000000784,
+          "per_step": -0.30000000000000654
+        },
+        "turn": {
+          "episode_total": -1191.755881935358,
+          "per_step": -0.9931299016127983
+        },
+        "channel": {
+          "episode_total": 32.17153767189017,
+          "per_step": 0.026809614726575143
+        },
+        "success": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "collision": {
+          "episode_total": 0.0,
+          "per_step": 0.0
+        },
+        "_return": {
+          "episode_total": 4354.45694942853,
+          "per_step": 3.628714124523775
+        },
+        "_steps": 1200.0
+      }
+    },
+    "behaviour": {
+      "success": {
+        "full_throttle_frac": 0.9897281894654222,
+        "full_yaw_frac": 0.9886532325490129,
+        "a0_mean": 0.7417903348613083,
+        "a0_brake_frac": 0.12856825976419198,
+        "a0_p05": -1.0,
+        "a0_p50": 1.0,
+        "a0_p95": 1.0,
+        "a1_abs_mean": 0.9939512718839927,
+        "turn_radius_p10": 1.6733477831213224,
+        "turn_radius_median": 2.2023645591110723,
+        "speed_mean": 3.8183203787932714,
+        "speed_p95": 5.0,
+        "yaw_mean": 1.6766673864757113,
+        "clear_lt_02_frac": 0.01506645963792721,
+        "clear_min": 0.005087199802574993
+      },
+      "collision": {
+        "full_throttle_frac": 0.9852918527645156,
+        "full_yaw_frac": 0.9884490990297243,
+        "a0_mean": 0.5570001340409961,
+        "a0_brake_frac": 0.22100723856460805,
+        "a0_p05": -1.0,
+        "a0_p50": 1.0,
+        "a0_p95": 1.0,
+        "a1_abs_mean": 0.9937555979006136,
+        "turn_radius_p10": 1.6733355928407858,
+        "turn_radius_median": 2.202511993071562,
+        "speed_mean": 3.794703177377636,
+        "speed_p95": 5.0,
+        "yaw_mean": 1.667481195544652,
+        "clear_lt_02_frac": 0.07354073617742184,
+        "clear_min": -0.04073473732445532
+      },
+      "timeout": {
+        "full_throttle_frac": 0.97125,
+        "full_yaw_frac": 0.9875,
+        "a0_mean": 0.1564831212349236,
+        "a0_brake_frac": 0.419375,
+        "a0_p05": -1.0,
+        "a0_p50": 1.0,
+        "a0_p95": 1.0,
+        "a1_abs_mean": 0.9931299016127983,
+        "turn_radius_p10": 1.6800669451664547,
+        "turn_radius_median": 2.2326429055217747,
+        "speed_mean": 3.7499943102326823,
+        "speed_p95": 5.0,
+        "yaw_mean": 1.5275755108196902,
+        "clear_lt_02_frac": 0.007291666666666667,
+        "clear_min": 0.022880478050920923
+      }
+    },
+    "approach": {
+      "success": {
+        "best_dist_mean": 0.9754488939263067,
+        "best_dist_median": 0.9798270989971746,
+        "frac_ever_within_2m": 1.0,
+        "frac_ever_within_3m": 1.0
+      },
+      "collision": {
+        "best_dist_mean": 5.414940793405003,
+        "best_dist_median": 5.004828364183773,
+        "frac_ever_within_2m": 0.0,
+        "frac_ever_within_3m": 0.13725490196078433
+      },
+      "timeout": {
+        "best_dist_mean": 5.69490980092575,
+        "best_dist_median": 5.310761067389235,
+        "frac_ever_within_2m": 0.0,
+        "frac_ever_within_3m": 0.125
+      }
+    },
+    "crash_contact": {
+      "obs1+pursuer_body": 4,
+      "obs4+pursuer_body": 5,
+      "obs7+pursuer_body": 5,
+      "obs3+pursuer_body": 5,
+      "obs8+pursuer_body": 6,
+      "obs2+pursuer_body": 6,
+      "obs5+pursuer_body": 1,
+      "obs12+pursuer_body": 2,
+      "obs13+pursuer_body": 3,
+      "obs10+pursuer_body": 4,
+      "obs11+pursuer_body": 4,
+      "obs6+pursuer_body": 2,
+      "obs14+pursuer_body": 1,
+      "obs9+pursuer_body": 2,
+      "obs0+pursuer_body": 1
+    },
+    "pre_crash": {
+      "clear": {
+        "mean": 0.004565470279092817,
+        "median": -0.004187272450607238,
+        "p10": -0.026962273961845584,
+        "p90": 0.021974302678198443
+      },
+      "omega": {
+        "mean": 1.8206535878530241,
+        "median": 1.8384901338659325,
+        "p10": 1.0581096633391467,
+        "p90": 2.705520626526236
+      },
+      "speed": {
+        "mean": 4.0701210210564795,
+        "median": 4.019963702359346,
+        "p10": 3.039927404718692,
+        "p90": 5.0
+      },
+      "dist": {
+        "mean": 6.227773997949705,
+        "median": 6.476051535132099,
+        "p10": 2.9483913345092585,
+        "p90": 9.55951305922574
+      },
+      "align_weight": {
+        "mean": 0.5624806351521435,
+        "median": 0.7224029451608657,
+        "p10": 0.0,
+        "p90": 1.0
+      },
+      "min_lidar": {
+        "mean": 0.057702756004736705,
+        "median": 0.06095545142889023,
+        "p10": 0.0401154525578022,
+        "p90": 0.06609656065702438
+      },
+      "steps": {
+        "mean": 254.62745098039215,
+        "median": 188.0,
+        "p10": 13.0,
+        "p90": 518.0
+      },
+      "clear_lt_02_frac": 0.9803921568627451,
+      "omega_gt_1_frac": 0.9019607843137255,
+      "barely_moved_frac": 0.0
+    },
+    "timeout": {
+      "final_dist_mean": 7.753902237211726,
+      "best_dist_mean": 5.69490980092575,
+      "frac_ever_within_3m": 0.125,
+      "bearing_rate_abs_mean": 0.27181506906773645,
+      "speed_mean": 3.7499943102326823,
+      "blue_open_mean": 9.391092351761397
+    },
+    "winnability": [
+      {
+        "bin": [
+          1.63,
+          7.11
+        ],
+        "n": 50,
+        "success": 0.58,
+        "collision": 0.4,
+        "timeout": 0.02,
+        "clear_min_mean": 1.0736207571488894
+      },
+      {
+        "bin": [
+          7.11,
+          8.17
+        ],
+        "n": 50,
+        "success": 0.86,
+        "collision": 0.12,
+        "timeout": 0.02,
+        "clear_min_mean": 1.1763883705056228
+      },
+      {
+        "bin": [
+          8.17,
+          9.26
+        ],
+        "n": 50,
+        "success": 0.72,
+        "collision": 0.26,
+        "timeout": 0.02,
+        "clear_min_mean": 1.1409381158382481
+      },
+      {
+        "bin": [
+          9.26,
+          14.27
+        ],
+        "n": 50,
+        "success": 0.66,
+        "collision": 0.24,
+        "timeout": 0.1,
+        "clear_min_mean": 1.0871714833039965
+      }
+    ],
+    "blue_open_dist": {
+      "mean": 8.07777439458693,
+      "p10": 5.956829895291342,
+      "median": 8.166753234521128,
+      "p90": 10.10392790142972
+    },
+    "return_split": {
+      "success_mean": 6181.101020166897,
+      "failure_mean": 522.5084184146526
+    }
+  },
+  "episodes": [
+    {
+      "seed": 260000,
+      "steps": 346,
+      "outcome": "success",
+      "final_dist": 0.9864822643012274,
+      "contacts": [],
+      "return": 5314.980027799106
+    },
+    {
+      "seed": 260001,
+      "steps": 493,
+      "outcome": "success",
+      "final_dist": 0.9311365103749637,
+      "contacts": [],
+      "return": 6585.335230113396
+    },
+    {
+      "seed": 260002,
+      "steps": 211,
+      "outcome": "success",
+      "final_dist": 0.9744241839722088,
+      "contacts": [],
+      "return": 6021.134503932128
+    },
+    {
+      "seed": 260003,
+      "steps": 235,
+      "outcome": "success",
+      "final_dist": 0.9856005091166372,
+      "contacts": [],
+      "return": 6327.485691301203
+    },
+    {
+      "seed": 260004,
+      "steps": 14,
+      "outcome": "collision",
+      "final_dist": 7.908448975647413,
+      "contacts": [
+        "obs1+pursuer_body",
+        "obs1+pursuer_body"
+      ],
+      "return": -766.9140900390873
+    },
+    {
+      "seed": 260005,
+      "steps": 518,
+      "outcome": "success",
+      "final_dist": 0.9031831804896017,
+      "contacts": [],
+      "return": 6519.274756315245
+    },
+    {
+      "seed": 260006,
+      "steps": 8,
+      "outcome": "collision",
+      "final_dist": 6.446912216449865,
+      "contacts": [
+        "obs4+pursuer_body",
+        "obs4+pursuer_body"
+      ],
+      "return": -1023.9643395842976
+    },
+    {
+      "seed": 260007,
+      "steps": 422,
+      "outcome": "collision",
+      "final_dist": 3.587555630644241,
+      "contacts": [
+        "obs4+pursuer_body",
+        "obs4+pursuer_body"
+      ],
+      "return": 849.4482158094835
+    },
+    {
+      "seed": 260008,
+      "steps": 386,
+      "outcome": "success",
+      "final_dist": 0.988705722207944,
+      "contacts": [],
+      "return": 5895.22272673058
+    },
+    {
+      "seed": 260009,
+      "steps": 275,
+      "outcome": "collision",
+      "final_dist": 4.129878474673055,
+      "contacts": [
+        "obs7+pursuer_body",
+        "obs7+pursuer_body"
+      ],
+      "return": 73.62015525624724
+    },
+    {
+      "seed": 260010,
+      "steps": 404,
+      "outcome": "success",
+      "final_dist": 0.9969138303744133,
+      "contacts": [],
+      "return": 6592.24061366505
+    },
+    {
+      "seed": 260011,
+      "steps": 458,
+      "outcome": "success",
+      "final_dist": 0.9597134152220104,
+      "contacts": [],
+      "return": 6173.505822257059
+    },
+    {
+      "seed": 260012,
+      "steps": 237,
+      "outcome": "success",
+      "final_dist": 0.9984125353421525,
+      "contacts": [],
+      "return": 6286.080746454611
+    },
+    {
+      "seed": 260013,
+      "steps": 402,
+      "outcome": "success",
+      "final_dist": 0.9990179727198725,
+      "contacts": [],
+      "return": 5886.761753584074
+    },
+    {
+      "seed": 260014,
+      "steps": 296,
+      "outcome": "success",
+      "final_dist": 0.9980525358410992,
+      "contacts": [],
+      "return": 6032.598033115027
+    },
+    {
+      "seed": 260015,
+      "steps": 392,
+      "outcome": "collision",
+      "final_dist": 2.587945649194146,
+      "contacts": [
+        "obs4+pursuer_body",
+        "obs4+pursuer_body"
+      ],
+      "return": 1421.893835941945
+    },
+    {
+      "seed": 260016,
+      "steps": 485,
+      "outcome": "success",
+      "final_dist": 0.9719876577320374,
+      "contacts": [],
+      "return": 5695.093882573795
+    },
+    {
+      "seed": 260017,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 5.634140071302366,
+      "contacts": [],
+      "return": 4363.230290578696
+    },
+    {
+      "seed": 260018,
+      "steps": 426,
+      "outcome": "success",
+      "final_dist": 0.9642551035660272,
+      "contacts": [],
+      "return": 5871.053084807887
+    },
+    {
+      "seed": 260019,
+      "steps": 440,
+      "outcome": "success",
+      "final_dist": 0.9917494126454284,
+      "contacts": [],
+      "return": 5874.783146569523
+    },
+    {
+      "seed": 260020,
+      "steps": 596,
+      "outcome": "success",
+      "final_dist": 0.9986829968493077,
+      "contacts": [],
+      "return": 6334.521749309842
+    },
+    {
+      "seed": 260021,
+      "steps": 5,
+      "outcome": "collision",
+      "final_dist": 8.587700891403859,
+      "contacts": [
+        "obs3+pursuer_body",
+        "obs3+pursuer_body"
+      ],
+      "return": -1115.9905967821005
+    },
+    {
+      "seed": 260022,
+      "steps": 443,
+      "outcome": "success",
+      "final_dist": 0.9705210364407553,
+      "contacts": [],
+      "return": 6555.9913310900465
+    },
+    {
+      "seed": 260023,
+      "steps": 498,
+      "outcome": "success",
+      "final_dist": 0.9429150621601624,
+      "contacts": [],
+      "return": 5817.668092567927
+    },
+    {
+      "seed": 260024,
+      "steps": 235,
+      "outcome": "success",
+      "final_dist": 0.9959252222609652,
+      "contacts": [],
+      "return": 6068.380918099152
+    },
+    {
+      "seed": 260025,
+      "steps": 315,
+      "outcome": "success",
+      "final_dist": 0.9964112205579431,
+      "contacts": [],
+      "return": 6436.234278118066
+    },
+    {
+      "seed": 260026,
+      "steps": 188,
+      "outcome": "collision",
+      "final_dist": 10.61174198710329,
+      "contacts": [
+        "obs3+pursuer_body",
+        "obs3+pursuer_body"
+      ],
+      "return": -1181.0420074888036
+    },
+    {
+      "seed": 260027,
+      "steps": 456,
+      "outcome": "success",
+      "final_dist": 0.9903173723109339,
+      "contacts": [],
+      "return": 6212.1959908347035
+    },
+    {
+      "seed": 260028,
+      "steps": 1146,
+      "outcome": "success",
+      "final_dist": 0.9754253369912899,
+      "contacts": [],
+      "return": 7642.6350662740515
+    },
+    {
+      "seed": 260029,
+      "steps": 360,
+      "outcome": "success",
+      "final_dist": 0.9789255080521393,
+      "contacts": [],
+      "return": 5999.913268528809
+    },
+    {
+      "seed": 260030,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 2.711149935757435,
+      "contacts": [],
+      "return": 4766.588795427198
+    },
+    {
+      "seed": 260031,
+      "steps": 359,
+      "outcome": "collision",
+      "final_dist": 6.476239845561631,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": 1075.215492359342
+    },
+    {
+      "seed": 260032,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 15.574633327224985,
+      "contacts": [],
+      "return": 4852.406571022307
+    },
+    {
+      "seed": 260033,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 8.46241709369286,
+      "contacts": [],
+      "return": 4377.4617831251935
+    },
+    {
+      "seed": 260034,
+      "steps": 249,
+      "outcome": "success",
+      "final_dist": 0.9470648094101716,
+      "contacts": [],
+      "return": 6205.652549702083
+    },
+    {
+      "seed": 260035,
+      "steps": 390,
+      "outcome": "success",
+      "final_dist": 0.9886069489275876,
+      "contacts": [],
+      "return": 5869.322273173737
+    },
+    {
+      "seed": 260036,
+      "steps": 228,
+      "outcome": "success",
+      "final_dist": 0.9898699308195634,
+      "contacts": [],
+      "return": 5797.406200098275
+    },
+    {
+      "seed": 260037,
+      "steps": 463,
+      "outcome": "success",
+      "final_dist": 0.9881531342497101,
+      "contacts": [],
+      "return": 5926.785521472955
+    },
+    {
+      "seed": 260038,
+      "steps": 330,
+      "outcome": "success",
+      "final_dist": 0.9959673734738613,
+      "contacts": [],
+      "return": 6207.945941509131
+    },
+    {
+      "seed": 260039,
+      "steps": 528,
+      "outcome": "success",
+      "final_dist": 0.9900640430129077,
+      "contacts": [],
+      "return": 6294.440431807605
+    },
+    {
+      "seed": 260040,
+      "steps": 186,
+      "outcome": "collision",
+      "final_dist": 11.684271342779205,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": -943.6421291250044
+    },
+    {
+      "seed": 260041,
+      "steps": 333,
+      "outcome": "success",
+      "final_dist": 0.9621142818023064,
+      "contacts": [],
+      "return": 6302.4142681645035
+    },
+    {
+      "seed": 260042,
+      "steps": 12,
+      "outcome": "collision",
+      "final_dist": 7.0633492401870965,
+      "contacts": [
+        "obs4+pursuer_body",
+        "obs4+pursuer_body"
+      ],
+      "return": -934.1638334634358
+    },
+    {
+      "seed": 260043,
+      "steps": 541,
+      "outcome": "collision",
+      "final_dist": 5.88033750515039,
+      "contacts": [
+        "obs5+pursuer_body",
+        "obs5+pursuer_body"
+      ],
+      "return": 1537.5990368458688
+    },
+    {
+      "seed": 260044,
+      "steps": 520,
+      "outcome": "success",
+      "final_dist": 0.9970614580107097,
+      "contacts": [],
+      "return": 6614.8572574299415
+    },
+    {
+      "seed": 260045,
+      "steps": 782,
+      "outcome": "success",
+      "final_dist": 0.9949877652925225,
+      "contacts": [],
+      "return": 6131.207865591459
+    },
+    {
+      "seed": 260046,
+      "steps": 954,
+      "outcome": "success",
+      "final_dist": 0.97675465626147,
+      "contacts": [],
+      "return": 7054.003688271894
+    },
+    {
+      "seed": 260047,
+      "steps": 441,
+      "outcome": "success",
+      "final_dist": 0.9788524357896023,
+      "contacts": [],
+      "return": 6094.650322047267
+    },
+    {
+      "seed": 260048,
+      "steps": 246,
+      "outcome": "success",
+      "final_dist": 0.9680224390155259,
+      "contacts": [],
+      "return": 6136.547542272214
+    },
+    {
+      "seed": 260049,
+      "steps": 298,
+      "outcome": "success",
+      "final_dist": 0.9598533094256156,
+      "contacts": [],
+      "return": 6476.974763026863
+    },
+    {
+      "seed": 260050,
+      "steps": 446,
+      "outcome": "collision",
+      "final_dist": 3.4601251572821954,
+      "contacts": [
+        "obs12+pursuer_body",
+        "obs12+pursuer_body"
+      ],
+      "return": 1230.6195065336128
+    },
+    {
+      "seed": 260051,
+      "steps": 969,
+      "outcome": "success",
+      "final_dist": 0.9779038939986974,
+      "contacts": [],
+      "return": 7120.308902407471
+    },
+    {
+      "seed": 260052,
+      "steps": 580,
+      "outcome": "success",
+      "final_dist": 0.9964525291783707,
+      "contacts": [],
+      "return": 7132.156931834448
+    },
+    {
+      "seed": 260053,
+      "steps": 278,
+      "outcome": "success",
+      "final_dist": 0.9911012774147544,
+      "contacts": [],
+      "return": 6098.781854980374
+    },
+    {
+      "seed": 260054,
+      "steps": 368,
+      "outcome": "success",
+      "final_dist": 0.9919617727517602,
+      "contacts": [],
+      "return": 6597.27969858988
+    },
+    {
+      "seed": 260055,
+      "steps": 321,
+      "outcome": "success",
+      "final_dist": 0.9782684910668092,
+      "contacts": [],
+      "return": 6452.416704227015
+    },
+    {
+      "seed": 260056,
+      "steps": 209,
+      "outcome": "collision",
+      "final_dist": 4.099165754800307,
+      "contacts": [
+        "obs3+pursuer_body",
+        "obs3+pursuer_body"
+      ],
+      "return": 312.45770032504913
+    },
+    {
+      "seed": 260057,
+      "steps": 160,
+      "outcome": "collision",
+      "final_dist": 9.20704306390608,
+      "contacts": [
+        "obs7+pursuer_body",
+        "obs7+pursuer_body"
+      ],
+      "return": -1560.7970298293417
+    },
+    {
+      "seed": 260058,
+      "steps": 240,
+      "outcome": "success",
+      "final_dist": 0.9872818500359484,
+      "contacts": [],
+      "return": 6043.820474840224
+    },
+    {
+      "seed": 260059,
+      "steps": 513,
+      "outcome": "success",
+      "final_dist": 0.9981524413427907,
+      "contacts": [],
+      "return": 5168.839130530058
+    },
+    {
+      "seed": 260060,
+      "steps": 354,
+      "outcome": "collision",
+      "final_dist": 4.162551988361866,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": 1094.153533895989
+    },
+    {
+      "seed": 260061,
+      "steps": 598,
+      "outcome": "collision",
+      "final_dist": 2.6215891720023246,
+      "contacts": [
+        "obs13+pursuer_body",
+        "obs13+pursuer_body"
+      ],
+      "return": 1863.478626991855
+    },
+    {
+      "seed": 260062,
+      "steps": 254,
+      "outcome": "success",
+      "final_dist": 0.9646804177976914,
+      "contacts": [],
+      "return": 6012.810353195361
+    },
+    {
+      "seed": 260063,
+      "steps": 437,
+      "outcome": "success",
+      "final_dist": 0.9979001908581453,
+      "contacts": [],
+      "return": 5809.469147758884
+    },
+    {
+      "seed": 260064,
+      "steps": 761,
+      "outcome": "success",
+      "final_dist": 0.9691583858517403,
+      "contacts": [],
+      "return": 6933.306621571248
+    },
+    {
+      "seed": 260065,
+      "steps": 249,
+      "outcome": "success",
+      "final_dist": 0.9842500838918018,
+      "contacts": [],
+      "return": 5652.1243091821225
+    },
+    {
+      "seed": 260066,
+      "steps": 265,
+      "outcome": "success",
+      "final_dist": 0.9714358077562603,
+      "contacts": [],
+      "return": 6324.293422633183
+    },
+    {
+      "seed": 260067,
+      "steps": 474,
+      "outcome": "success",
+      "final_dist": 0.9428166521671744,
+      "contacts": [],
+      "return": 6322.991642560757
+    },
+    {
+      "seed": 260068,
+      "steps": 234,
+      "outcome": "success",
+      "final_dist": 0.9692221161232825,
+      "contacts": [],
+      "return": 6248.2223184018585
+    },
+    {
+      "seed": 260069,
+      "steps": 394,
+      "outcome": "success",
+      "final_dist": 0.9998698800377701,
+      "contacts": [],
+      "return": 5994.669745832949
+    },
+    {
+      "seed": 260070,
+      "steps": 503,
+      "outcome": "success",
+      "final_dist": 0.9959688159537102,
+      "contacts": [],
+      "return": 5970.583211120196
+    },
+    {
+      "seed": 260071,
+      "steps": 347,
+      "outcome": "success",
+      "final_dist": 0.9699195026319836,
+      "contacts": [],
+      "return": 5008.652683022217
+    },
+    {
+      "seed": 260072,
+      "steps": 90,
+      "outcome": "collision",
+      "final_dist": 7.253443905362136,
+      "contacts": [
+        "obs12+pursuer_body",
+        "obs12+pursuer_body"
+      ],
+      "return": -957.2401918951559
+    },
+    {
+      "seed": 260073,
+      "steps": 488,
+      "outcome": "success",
+      "final_dist": 0.9755131817808567,
+      "contacts": [],
+      "return": 5960.8408475559845
+    },
+    {
+      "seed": 260074,
+      "steps": 436,
+      "outcome": "success",
+      "final_dist": 0.9720591317524927,
+      "contacts": [],
+      "return": 6467.969620157573
+    },
+    {
+      "seed": 260075,
+      "steps": 385,
+      "outcome": "success",
+      "final_dist": 0.9456654729952202,
+      "contacts": [],
+      "return": 6960.622805866343
+    },
+    {
+      "seed": 260076,
+      "steps": 299,
+      "outcome": "success",
+      "final_dist": 0.9076195181524598,
+      "contacts": [],
+      "return": 6218.761796196532
+    },
+    {
+      "seed": 260077,
+      "steps": 785,
+      "outcome": "success",
+      "final_dist": 0.9366868176847762,
+      "contacts": [],
+      "return": 5764.355711013262
+    },
+    {
+      "seed": 260078,
+      "steps": 56,
+      "outcome": "collision",
+      "final_dist": 4.97418570865352,
+      "contacts": [
+        "obs10+pursuer_body",
+        "obs10+pursuer_body"
+      ],
+      "return": -672.1692480058484
+    },
+    {
+      "seed": 260079,
+      "steps": 466,
+      "outcome": "success",
+      "final_dist": 0.9445338478338892,
+      "contacts": [],
+      "return": 6558.607659728336
+    },
+    {
+      "seed": 260080,
+      "steps": 444,
+      "outcome": "success",
+      "final_dist": 0.9423883816946083,
+      "contacts": [],
+      "return": 5385.836247825213
+    },
+    {
+      "seed": 260081,
+      "steps": 407,
+      "outcome": "collision",
+      "final_dist": 2.363899930362196,
+      "contacts": [
+        "obs1+pursuer_body",
+        "obs1+pursuer_body",
+        "obs1+pursuer_body"
+      ],
+      "return": 1195.99035179553
+    },
+    {
+      "seed": 260082,
+      "steps": 128,
+      "outcome": "collision",
+      "final_dist": 7.934068653373762,
+      "contacts": [
+        "obs11+pursuer_body",
+        "obs11+pursuer_body",
+        "obs11+pursuer_body"
+      ],
+      "return": -1029.9880140792984
+    },
+    {
+      "seed": 260083,
+      "steps": 280,
+      "outcome": "success",
+      "final_dist": 0.9563949320447092,
+      "contacts": [],
+      "return": 6073.093451671493
+    },
+    {
+      "seed": 260084,
+      "steps": 474,
+      "outcome": "success",
+      "final_dist": 0.9664616669376813,
+      "contacts": [],
+      "return": 5862.594073159389
+    },
+    {
+      "seed": 260085,
+      "steps": 109,
+      "outcome": "success",
+      "final_dist": 0.9588304622448545,
+      "contacts": [],
+      "return": 5809.844076378024
+    },
+    {
+      "seed": 260086,
+      "steps": 529,
+      "outcome": "success",
+      "final_dist": 0.9911194481336605,
+      "contacts": [],
+      "return": 5926.934412581623
+    },
+    {
+      "seed": 260087,
+      "steps": 398,
+      "outcome": "collision",
+      "final_dist": 7.568767835432061,
+      "contacts": [
+        "obs10+pursuer_body",
+        "obs10+pursuer_body"
+      ],
+      "return": 520.3181643190429
+    },
+    {
+      "seed": 260088,
+      "steps": 6,
+      "outcome": "collision",
+      "final_dist": 4.52659937315848,
+      "contacts": [
+        "obs1+pursuer_body",
+        "obs1+pursuer_body"
+      ],
+      "return": -1076.6311459478216
+    },
+    {
+      "seed": 260089,
+      "steps": 204,
+      "outcome": "success",
+      "final_dist": 0.9924401833003555,
+      "contacts": [],
+      "return": 6129.323341654491
+    },
+    {
+      "seed": 260090,
+      "steps": 433,
+      "outcome": "success",
+      "final_dist": 0.9846878274158608,
+      "contacts": [],
+      "return": 6656.651486363492
+    },
+    {
+      "seed": 260091,
+      "steps": 302,
+      "outcome": "success",
+      "final_dist": 0.9754406335785187,
+      "contacts": [],
+      "return": 6686.561287622912
+    },
+    {
+      "seed": 260092,
+      "steps": 581,
+      "outcome": "success",
+      "final_dist": 0.9813512420816055,
+      "contacts": [],
+      "return": 6140.642844533684
+    },
+    {
+      "seed": 260093,
+      "steps": 735,
+      "outcome": "collision",
+      "final_dist": 6.685574968732934,
+      "contacts": [
+        "obs11+pursuer_body",
+        "obs11+pursuer_body"
+      ],
+      "return": 710.5994605466998
+    },
+    {
+      "seed": 260094,
+      "steps": 501,
+      "outcome": "success",
+      "final_dist": 0.9617011869564475,
+      "contacts": [],
+      "return": 5583.157324289471
+    },
+    {
+      "seed": 260095,
+      "steps": 369,
+      "outcome": "success",
+      "final_dist": 0.9798270989971746,
+      "contacts": [],
+      "return": 6256.284466670909
+    },
+    {
+      "seed": 260096,
+      "steps": 586,
+      "outcome": "success",
+      "final_dist": 0.9938043888770128,
+      "contacts": [],
+      "return": 6331.004872372362
+    },
+    {
+      "seed": 260097,
+      "steps": 319,
+      "outcome": "success",
+      "final_dist": 0.9898815306395355,
+      "contacts": [],
+      "return": 6161.049027614069
+    },
+    {
+      "seed": 260098,
+      "steps": 134,
+      "outcome": "success",
+      "final_dist": 0.9694428267903953,
+      "contacts": [],
+      "return": 5755.137248949527
+    },
+    {
+      "seed": 260099,
+      "steps": 180,
+      "outcome": "success",
+      "final_dist": 0.9880546957444175,
+      "contacts": [],
+      "return": 6209.2248346139595
+    },
+    {
+      "seed": 260100,
+      "steps": 290,
+      "outcome": "success",
+      "final_dist": 0.9830032244447947,
+      "contacts": [],
+      "return": 5218.336432344541
+    },
+    {
+      "seed": 260101,
+      "steps": 387,
+      "outcome": "success",
+      "final_dist": 0.9745180156158693,
+      "contacts": [],
+      "return": 6328.581462312238
+    },
+    {
+      "seed": 260102,
+      "steps": 275,
+      "outcome": "success",
+      "final_dist": 0.961312058436199,
+      "contacts": [],
+      "return": 6265.812938824277
+    },
+    {
+      "seed": 260103,
+      "steps": 43,
+      "outcome": "collision",
+      "final_dist": 8.217508542191883,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": -703.1585907542335
+    },
+    {
+      "seed": 260104,
+      "steps": 183,
+      "outcome": "success",
+      "final_dist": 0.9890551485324742,
+      "contacts": [],
+      "return": 5807.039441392468
+    },
+    {
+      "seed": 260105,
+      "steps": 971,
+      "outcome": "success",
+      "final_dist": 0.9387723830951523,
+      "contacts": [],
+      "return": 6269.329420370981
+    },
+    {
+      "seed": 260106,
+      "steps": 488,
+      "outcome": "collision",
+      "final_dist": 4.855468426206676,
+      "contacts": [
+        "obs7+pursuer_body",
+        "obs7+pursuer_body",
+        "obs7+pursuer_body",
+        "obs7+pursuer_body"
+      ],
+      "return": 430.37126356149395
+    },
+    {
+      "seed": 260107,
+      "steps": 205,
+      "outcome": "success",
+      "final_dist": 0.9591357034855301,
+      "contacts": [],
+      "return": 5650.558214930669
+    },
+    {
+      "seed": 260108,
+      "steps": 394,
+      "outcome": "success",
+      "final_dist": 0.9867375460892865,
+      "contacts": [],
+      "return": 6520.328976835962
+    },
+    {
+      "seed": 260109,
+      "steps": 433,
+      "outcome": "success",
+      "final_dist": 0.9918927381048219,
+      "contacts": [],
+      "return": 5846.794080633563
+    },
+    {
+      "seed": 260110,
+      "steps": 289,
+      "outcome": "success",
+      "final_dist": 0.9775324605391189,
+      "contacts": [],
+      "return": 6107.244690470897
+    },
+    {
+      "seed": 260111,
+      "steps": 391,
+      "outcome": "success",
+      "final_dist": 0.9775945529014343,
+      "contacts": [],
+      "return": 6252.575079700224
+    },
+    {
+      "seed": 260112,
+      "steps": 613,
+      "outcome": "success",
+      "final_dist": 0.9982088333748318,
+      "contacts": [],
+      "return": 5984.171307341774
+    },
+    {
+      "seed": 260113,
+      "steps": 812,
+      "outcome": "success",
+      "final_dist": 0.9847351555666921,
+      "contacts": [],
+      "return": 5698.821966183499
+    },
+    {
+      "seed": 260114,
+      "steps": 273,
+      "outcome": "success",
+      "final_dist": 0.9826675258049735,
+      "contacts": [],
+      "return": 6239.895413589416
+    },
+    {
+      "seed": 260115,
+      "steps": 273,
+      "outcome": "success",
+      "final_dist": 0.942178580055193,
+      "contacts": [],
+      "return": 6022.361859785395
+    },
+    {
+      "seed": 260116,
+      "steps": 80,
+      "outcome": "collision",
+      "final_dist": 8.119181980904962,
+      "contacts": [
+        "obs6+pursuer_body",
+        "obs6+pursuer_body"
+      ],
+      "return": -429.2467139310198
+    },
+    {
+      "seed": 260117,
+      "steps": 248,
+      "outcome": "success",
+      "final_dist": 0.9697218856342567,
+      "contacts": [],
+      "return": 5870.024094149379
+    },
+    {
+      "seed": 260118,
+      "steps": 264,
+      "outcome": "collision",
+      "final_dist": 8.77567982234405,
+      "contacts": [
+        "obs6+pursuer_body",
+        "obs6+pursuer_body",
+        "obs6+pursuer_body"
+      ],
+      "return": -261.44450305266946
+    },
+    {
+      "seed": 260119,
+      "steps": 440,
+      "outcome": "success",
+      "final_dist": 0.9742702797818107,
+      "contacts": [],
+      "return": 6270.571031716638
+    },
+    {
+      "seed": 260120,
+      "steps": 196,
+      "outcome": "success",
+      "final_dist": 0.999630512806301,
+      "contacts": [],
+      "return": 5577.593768417297
+    },
+    {
+      "seed": 260121,
+      "steps": 21,
+      "outcome": "collision",
+      "final_dist": 3.73273380101547,
+      "contacts": [
+        "obs14+pursuer_body",
+        "obs14+pursuer_body",
+        "obs14+pursuer_body"
+      ],
+      "return": -768.2366118349713
+    },
+    {
+      "seed": 260122,
+      "steps": 461,
+      "outcome": "collision",
+      "final_dist": 6.5757384164758275,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": 833.1014736435485
+    },
+    {
+      "seed": 260123,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 4.987382063476105,
+      "contacts": [],
+      "return": 4975.911483227324
+    },
+    {
+      "seed": 260124,
+      "steps": 682,
+      "outcome": "success",
+      "final_dist": 0.9943625653072726,
+      "contacts": [],
+      "return": 6657.876500661692
+    },
+    {
+      "seed": 260125,
+      "steps": 528,
+      "outcome": "success",
+      "final_dist": 0.9998466990280183,
+      "contacts": [],
+      "return": 5585.329964937699
+    },
+    {
+      "seed": 260126,
+      "steps": 488,
+      "outcome": "success",
+      "final_dist": 0.9953217682460694,
+      "contacts": [],
+      "return": 5964.4046968003095
+    },
+    {
+      "seed": 260127,
+      "steps": 318,
+      "outcome": "success",
+      "final_dist": 0.9875201313902398,
+      "contacts": [],
+      "return": 5105.629214763653
+    },
+    {
+      "seed": 260128,
+      "steps": 506,
+      "outcome": "success",
+      "final_dist": 0.9664514874363366,
+      "contacts": [],
+      "return": 6342.455155338339
+    },
+    {
+      "seed": 260129,
+      "steps": 341,
+      "outcome": "success",
+      "final_dist": 0.9775179349920048,
+      "contacts": [],
+      "return": 6315.622441235125
+    },
+    {
+      "seed": 260130,
+      "steps": 603,
+      "outcome": "success",
+      "final_dist": 0.9289334274468021,
+      "contacts": [],
+      "return": 6190.862393781676
+    },
+    {
+      "seed": 260131,
+      "steps": 362,
+      "outcome": "success",
+      "final_dist": 0.9699451921812112,
+      "contacts": [],
+      "return": 6300.260393825951
+    },
+    {
+      "seed": 260132,
+      "steps": 424,
+      "outcome": "success",
+      "final_dist": 0.9997214578479989,
+      "contacts": [],
+      "return": 6323.027482643023
+    },
+    {
+      "seed": 260133,
+      "steps": 173,
+      "outcome": "success",
+      "final_dist": 0.9930091746505124,
+      "contacts": [],
+      "return": 6126.007126435365
+    },
+    {
+      "seed": 260134,
+      "steps": 522,
+      "outcome": "collision",
+      "final_dist": 2.2436376241164386,
+      "contacts": [
+        "obs1+pursuer_body",
+        "obs1+pursuer_body"
+      ],
+      "return": 1834.8237901270152
+    },
+    {
+      "seed": 260135,
+      "steps": 410,
+      "outcome": "success",
+      "final_dist": 0.99663053142319,
+      "contacts": [],
+      "return": 6180.856048721846
+    },
+    {
+      "seed": 260136,
+      "steps": 306,
+      "outcome": "success",
+      "final_dist": 0.9674824225259446,
+      "contacts": [],
+      "return": 5671.55307256479
+    },
+    {
+      "seed": 260137,
+      "steps": 283,
+      "outcome": "success",
+      "final_dist": 0.9989137788705575,
+      "contacts": [],
+      "return": 5951.818075773919
+    },
+    {
+      "seed": 260138,
+      "steps": 518,
+      "outcome": "collision",
+      "final_dist": 3.151695206213898,
+      "contacts": [
+        "obs9+pursuer_body",
+        "obs9+pursuer_body",
+        "obs9+pursuer_body",
+        "obs9+pursuer_body"
+      ],
+      "return": 680.1971420168169
+    },
+    {
+      "seed": 260139,
+      "steps": 346,
+      "outcome": "success",
+      "final_dist": 0.9677338649979957,
+      "contacts": [],
+      "return": 5394.623064088942
+    },
+    {
+      "seed": 260140,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 3.5493057926396427,
+      "contacts": [],
+      "return": 3913.5909576388212
+    },
+    {
+      "seed": 260141,
+      "steps": 100,
+      "outcome": "collision",
+      "final_dist": 5.338595278600145,
+      "contacts": [
+        "obs3+pursuer_body",
+        "obs3+pursuer_body"
+      ],
+      "return": -635.9547154288534
+    },
+    {
+      "seed": 260142,
+      "steps": 412,
+      "outcome": "collision",
+      "final_dist": 3.4242169544072665,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": 1284.8844777891563
+    },
+    {
+      "seed": 260143,
+      "steps": 13,
+      "outcome": "collision",
+      "final_dist": 9.559757651364762,
+      "contacts": [
+        "obs13+pursuer_body",
+        "obs13+pursuer_body"
+      ],
+      "return": -977.9129185603767
+    },
+    {
+      "seed": 260144,
+      "steps": 1102,
+      "outcome": "success",
+      "final_dist": 0.9249370654690199,
+      "contacts": [],
+      "return": 7711.954671873255
+    },
+    {
+      "seed": 260145,
+      "steps": 383,
+      "outcome": "success",
+      "final_dist": 0.9894588842463463,
+      "contacts": [],
+      "return": 6256.5097624307145
+    },
+    {
+      "seed": 260146,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 12.72831715100014,
+      "contacts": [],
+      "return": 3913.03307318558
+    },
+    {
+      "seed": 260147,
+      "steps": 226,
+      "outcome": "success",
+      "final_dist": 0.9365921852522894,
+      "contacts": [],
+      "return": 6018.108172514168
+    },
+    {
+      "seed": 260148,
+      "steps": 453,
+      "outcome": "success",
+      "final_dist": 0.9934628629619795,
+      "contacts": [],
+      "return": 5095.503233413552
+    },
+    {
+      "seed": 260149,
+      "steps": 264,
+      "outcome": "success",
+      "final_dist": 0.99790595983306,
+      "contacts": [],
+      "return": 6387.977193714083
+    },
+    {
+      "seed": 260150,
+      "steps": 138,
+      "outcome": "success",
+      "final_dist": 0.9930417608258276,
+      "contacts": [],
+      "return": 5931.920685290459
+    },
+    {
+      "seed": 260151,
+      "steps": 78,
+      "outcome": "collision",
+      "final_dist": 13.212089403205205,
+      "contacts": [
+        "obs0+pursuer_body",
+        "obs0+pursuer_body"
+      ],
+      "return": -1000.8470792915779
+    },
+    {
+      "seed": 260152,
+      "steps": 318,
+      "outcome": "success",
+      "final_dist": 0.961574694659536,
+      "contacts": [],
+      "return": 5785.490757359402
+    },
+    {
+      "seed": 260153,
+      "steps": 47,
+      "outcome": "collision",
+      "final_dist": 5.543252442242698,
+      "contacts": [
+        "obs13+pursuer_body",
+        "obs13+pursuer_body",
+        "obs13+pursuer_body"
+      ],
+      "return": -907.8176639866169
+    },
+    {
+      "seed": 260154,
+      "steps": 324,
+      "outcome": "success",
+      "final_dist": 0.9959380667506801,
+      "contacts": [],
+      "return": 5661.20936997896
+    },
+    {
+      "seed": 260155,
+      "steps": 35,
+      "outcome": "collision",
+      "final_dist": 8.64228010601682,
+      "contacts": [
+        "obs4+pursuer_body",
+        "obs4+pursuer_body"
+      ],
+      "return": -875.7367121917619
+    },
+    {
+      "seed": 260156,
+      "steps": 599,
+      "outcome": "success",
+      "final_dist": 0.9329668589406093,
+      "contacts": [],
+      "return": 6422.836904291181
+    },
+    {
+      "seed": 260157,
+      "steps": 39,
+      "outcome": "collision",
+      "final_dist": 7.395536995634985,
+      "contacts": [
+        "obs10+pursuer_body",
+        "obs10+pursuer_body",
+        "obs10+pursuer_body",
+        "obs10+pursuer_body"
+      ],
+      "return": -840.2472308967081
+    },
+    {
+      "seed": 260158,
+      "steps": 20,
+      "outcome": "collision",
+      "final_dist": 4.222595789461697,
+      "contacts": [
+        "obs9+pursuer_body",
+        "obs9+pursuer_body"
+      ],
+      "return": -856.2157590445727
+    },
+    {
+      "seed": 260159,
+      "steps": 452,
+      "outcome": "collision",
+      "final_dist": 2.1341608478507923,
+      "contacts": [
+        "obs3+pursuer_body",
+        "obs3+pursuer_body"
+      ],
+      "return": -302.4971066349837
+    },
+    {
+      "seed": 260160,
+      "steps": 414,
+      "outcome": "collision",
+      "final_dist": 3.9944932110848725,
+      "contacts": [
+        "obs7+pursuer_body",
+        "obs7+pursuer_body"
+      ],
+      "return": 877.795241398499
+    },
+    {
+      "seed": 260161,
+      "steps": 8,
+      "outcome": "collision",
+      "final_dist": 4.488827398622534,
+      "contacts": [
+        "obs11+pursuer_body",
+        "obs11+pursuer_body"
+      ],
+      "return": -1059.2771359150122
+    },
+    {
+      "seed": 260162,
+      "steps": 156,
+      "outcome": "success",
+      "final_dist": 0.9900640087625535,
+      "contacts": [],
+      "return": 5928.922070908581
+    },
+    {
+      "seed": 260163,
+      "steps": 905,
+      "outcome": "success",
+      "final_dist": 0.95982631096187,
+      "contacts": [],
+      "return": 7714.960384877562
+    },
+    {
+      "seed": 260164,
+      "steps": 297,
+      "outcome": "success",
+      "final_dist": 0.9841009425448989,
+      "contacts": [],
+      "return": 6580.545519799092
+    },
+    {
+      "seed": 260165,
+      "steps": 294,
+      "outcome": "collision",
+      "final_dist": 9.575509155253442,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": -380.9521566075984
+    },
+    {
+      "seed": 260166,
+      "steps": 1140,
+      "outcome": "success",
+      "final_dist": 0.9662915753441707,
+      "contacts": [],
+      "return": 8451.039932278682
+    },
+    {
+      "seed": 260167,
+      "steps": 416,
+      "outcome": "success",
+      "final_dist": 0.9587414789528673,
+      "contacts": [],
+      "return": 6806.5866713017285
+    },
+    {
+      "seed": 260168,
+      "steps": 408,
+      "outcome": "success",
+      "final_dist": 0.9408916769538017,
+      "contacts": [],
+      "return": 6167.619839086725
+    },
+    {
+      "seed": 260169,
+      "steps": 305,
+      "outcome": "success",
+      "final_dist": 0.9629983801668931,
+      "contacts": [],
+      "return": 6269.59785692207
+    },
+    {
+      "seed": 260170,
+      "steps": 225,
+      "outcome": "success",
+      "final_dist": 0.9979471073335549,
+      "contacts": [],
+      "return": 6351.052875250096
+    },
+    {
+      "seed": 260171,
+      "steps": 104,
+      "outcome": "collision",
+      "final_dist": 9.919897065806042,
+      "contacts": [
+        "obs11+pursuer_body",
+        "obs11+pursuer_body",
+        "obs11+pursuer_body",
+        "obs11+pursuer_body",
+        "obs11+pursuer_body"
+      ],
+      "return": -975.3576694778135
+    },
+    {
+      "seed": 260172,
+      "steps": 179,
+      "outcome": "success",
+      "final_dist": 0.9372446920466867,
+      "contacts": [],
+      "return": 5642.243963272729
+    },
+    {
+      "seed": 260173,
+      "steps": 316,
+      "outcome": "success",
+      "final_dist": 0.9878185179146984,
+      "contacts": [],
+      "return": 6472.305085538684
+    },
+    {
+      "seed": 260174,
+      "steps": 357,
+      "outcome": "success",
+      "final_dist": 0.9892917194043502,
+      "contacts": [],
+      "return": 6234.493024116979
+    },
+    {
+      "seed": 260175,
+      "steps": 1128,
+      "outcome": "collision",
+      "final_dist": 3.6934497510574746,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": 2696.5319897373834
+    },
+    {
+      "seed": 260176,
+      "steps": 330,
+      "outcome": "success",
+      "final_dist": 0.9383144622455459,
+      "contacts": [],
+      "return": 6468.718798712295
+    },
+    {
+      "seed": 260177,
+      "steps": 290,
+      "outcome": "success",
+      "final_dist": 0.9494192723899593,
+      "contacts": [],
+      "return": 5823.226839224281
+    },
+    {
+      "seed": 260178,
+      "steps": 360,
+      "outcome": "success",
+      "final_dist": 0.9993958311972239,
+      "contacts": [],
+      "return": 5756.703992097084
+    },
+    {
+      "seed": 260179,
+      "steps": 247,
+      "outcome": "success",
+      "final_dist": 0.978609726011714,
+      "contacts": [],
+      "return": 6324.791911198747
+    },
+    {
+      "seed": 260180,
+      "steps": 299,
+      "outcome": "success",
+      "final_dist": 0.9456479240666501,
+      "contacts": [],
+      "return": 5157.611228429745
+    },
+    {
+      "seed": 260181,
+      "steps": 318,
+      "outcome": "success",
+      "final_dist": 0.9841560260325123,
+      "contacts": [],
+      "return": 6026.551417410059
+    },
+    {
+      "seed": 260182,
+      "steps": 277,
+      "outcome": "success",
+      "final_dist": 0.9987187635717077,
+      "contacts": [],
+      "return": 6001.290853002183
+    },
+    {
+      "seed": 260183,
+      "steps": 147,
+      "outcome": "collision",
+      "final_dist": 9.312636401756988,
+      "contacts": [
+        "obs7+pursuer_body",
+        "obs7+pursuer_body"
+      ],
+      "return": -1065.7045003248609
+    },
+    {
+      "seed": 260184,
+      "steps": 634,
+      "outcome": "success",
+      "final_dist": 0.9348364999902891,
+      "contacts": [],
+      "return": 6572.7129735603485
+    },
+    {
+      "seed": 260185,
+      "steps": 685,
+      "outcome": "success",
+      "final_dist": 0.9817497739427047,
+      "contacts": [],
+      "return": 6865.645488743823
+    },
+    {
+      "seed": 260186,
+      "steps": 412,
+      "outcome": "collision",
+      "final_dist": 6.552459221854961,
+      "contacts": [
+        "obs10+pursuer_body",
+        "obs10+pursuer_body"
+      ],
+      "return": -1185.6897981366467
+    },
+    {
+      "seed": 260187,
+      "steps": 273,
+      "outcome": "success",
+      "final_dist": 0.9935434397400914,
+      "contacts": [],
+      "return": 6539.762333473565
+    },
+    {
+      "seed": 260188,
+      "steps": 897,
+      "outcome": "success",
+      "final_dist": 0.9735375448382588,
+      "contacts": [],
+      "return": 8407.95421466399
+    },
+    {
+      "seed": 260189,
+      "steps": 959,
+      "outcome": "success",
+      "final_dist": 0.9897373387371676,
+      "contacts": [],
+      "return": 7627.820054027943
+    },
+    {
+      "seed": 260190,
+      "steps": 25,
+      "outcome": "collision",
+      "final_dist": 9.43381525413067,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": -856.4385290099624
+    },
+    {
+      "seed": 260191,
+      "steps": 265,
+      "outcome": "success",
+      "final_dist": 0.9843629616087212,
+      "contacts": [],
+      "return": 5472.579538097329
+    },
+    {
+      "seed": 260192,
+      "steps": 210,
+      "outcome": "success",
+      "final_dist": 0.9801512422419135,
+      "contacts": [],
+      "return": 5708.543212053944
+    },
+    {
+      "seed": 260193,
+      "steps": 550,
+      "outcome": "success",
+      "final_dist": 0.9597345959280379,
+      "contacts": [],
+      "return": 5800.691431862471
+    },
+    {
+      "seed": 260194,
+      "steps": 389,
+      "outcome": "collision",
+      "final_dist": 2.9128654333519997,
+      "contacts": [
+        "obs8+pursuer_body",
+        "obs8+pursuer_body"
+      ],
+      "return": 450.0636665601362
+    },
+    {
+      "seed": 260195,
+      "steps": 1200,
+      "outcome": "timeout",
+      "final_dist": 8.383872462600278,
+      "contacts": [],
+      "return": 3673.4326412231208
+    },
+    {
+      "seed": 260196,
+      "steps": 464,
+      "outcome": "collision",
+      "final_dist": 7.954808883486205,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": 1149.555649725114
+    },
+    {
+      "seed": 260197,
+      "steps": 120,
+      "outcome": "success",
+      "final_dist": 0.9952934205338606,
+      "contacts": [],
+      "return": 5806.0843732710955
+    },
+    {
+      "seed": 260198,
+      "steps": 19,
+      "outcome": "collision",
+      "final_dist": 4.135298022865414,
+      "contacts": [
+        "obs2+pursuer_body",
+        "obs2+pursuer_body"
+      ],
+      "return": -785.0996628231277
+    },
+    {
+      "seed": 260199,
+      "steps": 300,
+      "outcome": "success",
+      "final_dist": 0.9792536710783964,
+      "contacts": [],
+      "return": 6198.7874707971405
+    }
+  ]
+}

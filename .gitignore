@@ -1,0 +1,29 @@
+# ---- python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---- environments ----
+.venv/
+.venv_rl/
+venv/
+env/
+
+# ---- run artefacts ----
+*.log
+logs/
+videos/
+runs/
+tb_logs/
+results/_*
+
+# ---- editor / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- agent workspace memory (local only) ----
+.workbuddy/
