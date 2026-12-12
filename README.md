@@ -6,6 +6,10 @@
 ![MuJoCo](https://img.shields.io/badge/MuJoCo-2.3.7-ef6c00.svg)
 ![obs](https://img.shields.io/badge/observation-33--dim%20%2F%2037--dim-6a1b9a.svg)
 
+**Project page:** <https://lionblaze-debug.github.io/mujoco-pursuit-evasion-ppo/> &nbsp;|&nbsp;
+**Release:** [v1.0](https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/releases/tag/v1.0)
+
+
 A red pursuer car (pure PPO policy, no teacher, no rule override) hunts a blue target car
 (scripted evasion) in a 20x20 m arena with 4-16 randomized obstacles.
 This repository is the **complete archive** of a project that was re-engineered more than a dozen times:
