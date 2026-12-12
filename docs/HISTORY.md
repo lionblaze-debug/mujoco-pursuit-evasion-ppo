@@ -1,181 +1,196 @@
-# 项目历程（证据版）
+# Project history (evidence edition)
 
-这个仓库不是"一次实验的记录"，而是**一个追逃任务被反复改造了十几轮之后的全量存档**。
-本文按时间把每一轮做了什么、留下了什么、结论是什么列清楚；所有条目都能在仓库里找到对应文件，
-不靠回忆（出处见每节末尾的"证据"）。
+This repository is not "the record of one experiment" but **the complete archive of a pursuit-evasion task re-engineered
+more than a dozen times**. This document lays out, in time order, what each round did, what it left behind, and what it
+concluded; every claim maps to a file in the repository rather than to memory (sources are listed at the end of each section).
 
 ---
 
-## 时间线总览
+## Timeline overview
 
-| 阶段 | 做了什么 | 产物 | 结论 |
+| Stage | What was done | Artefact | Conclusion |
 |---|---|---|---|
-| 0 | 搭 MuJoCo 双车环境：20×20 场地、16 个随机障碍、16 线雷达、2 维动作 | `src/train_gemini.py` | 环境契约固定下来 |
-| 1 | **9 阶段难度阶梯**：目标静止 → 1.5 m/s，障碍 0 → 4 | `archive/legacy_pipeline/gemini_train.py` | 从 0 学会"追一个不动的点" |
-| 2 | **扩到 12 阶段**：捕获半径 4.0 → 1.0 m，障碍 4 → 16，单阶段 0.8–3 M 步 | `src/train_gemini.py`（`STAGE_CONFIGS`） | 累计 **16.1 M 步**，得到 stage-12 基线 |
-| 3 | **九条独立改造路线**，每条训一个 checkpoint | `models/best_stage_12*/`（9 个 checkpoint） | 每条路线都能"在验证集上变好" |
-| 4 | **统一横评**：先 1000 回合随机场景，后改固定种子 250 回合 | `archive/legacy_pipeline/test_model7.py` / `src/evaluation/compare_models.py` | 随机场景排名不可复现；固定种子下 79.6% |
-| 5 | **速度课程**：蓝车 1.5 → 5.0 m/s（3.3×），8 级 + 顶层精修 | `src/curriculum_speed_train.py` | 2.96 M 步，5.0 m/s 下 72% |
-| 6 | **回合预算 800 → 1200 步**（权重不变） | `src/training/budget1200_train.py` | 5.0 m/s：66.8 → 68.8%，超时 6.0% → 0.8% |
-| 7 | **角点专项四轮**：奖励 / 间隙观测 / TTC 观测 / 权重重配 | `docs/REPORT.md` §8–§13 | 四轮全部落在种子噪声内 |
-| 8 | **行为 + 奖励信号监控**：把 12 个奖励项逐项拆开 | `src/diagnostics/monitor_behavior.py` | 定位到"感知覆盖 + 转向饱和" |
-| 9 | **工程化**：复现性四项、代码分仓、发布 | `src/tools/verify_repro.py`、`src/` | 结论可逐位复现 |
+| 0 | Built the MuJoCo dual-car environment: 20x20 m arena, 16 random obstacles, 16-ray lidar, 2-dim action | `src/train_gemini.py` | the environment contract is fixed |
+| 1 | **9-stage difficulty ladder**: static target -> 1.5 m/s, obstacles 0 -> 4 | `archive/legacy_pipeline/gemini_train.py` | learned from zero to "chase a stationary point" |
+| 2 | **Extended to 12 stages**: capture radius 4.0 -> 1.0 m, obstacles 4 -> 16, 0.8-3 M steps per stage | `src/train_gemini.py` (`STAGE_CONFIGS`) | **16.1 M steps** total, stage-12 baseline |
+| 3 | **Nine independent variant branches**, one checkpoint each | `models/best_stage_12*/` (9 checkpoints) | every branch "improved on the validation set" |
+| 4 | **Unified benchmark**: first 1000 random-scene episodes, then 250 fixed-seed episodes | `archive/legacy_pipeline/test_model7.py` / `src/evaluation/compare_models.py` | random-scene ranking is not reproducible; 79.6% under fixed seeds |
+| 5 | **Speed curriculum**: evader 1.5 -> 5.0 m/s (3.3x), 8 levels + top-level polish | `src/curriculum_speed_train.py` | 2.96 M steps, 72% at 5.0 m/s |
+| 6 | **Episode budget 800 -> 1200 steps** (weights unchanged) | `src/training/budget1200_train.py` | 5.0 m/s: 66.8 -> 68.8%, timeouts 6.0% -> 0.8% |
+| 7 | **Four corner attempts**: reward / clearance obs / TTC obs / re-weighting | `docs/REPORT.md` sections 8-13 | all four inside the seed noise |
+| 8 | **Behaviour + reward-signal monitoring**: all 12 reward terms decomposed | `src/diagnostics/monitor_behavior.py` | located "perceptual coverage + steering saturation" |
+| 9 | **Engineering**: four reproducibility checks, code split, release | `src/tools/verify_repro.py`, `src/` | conclusions reproduce bit-for-bit |
 
 ---
 
-## 0. 环境契约（后续所有讨论的前提）
+## 0. The environment contract (premise of everything below)
 
-* 场地 20×20 m，障碍物 4–16 个随机摆放（stage 决定数量），捕获半径 1.0 m。
-* 红车（pursuer）动作 2 维：`a0` 油门 ∈[-1,1]、`a1` 偏航 ∈[-1,1]；**策略 100% 来自 PPO，没有教师、没有规则接管**。
-* 蓝车（target）是脚本：朝"远离红车"的方向走，再叠加墙与障碍的斥力项；速度由课程给（0 → 1.5 → 5.0 m/s）。
-* 观测 33 维：自身位姿/速度、朝向分量、目标相对位置与速度、16 根从**车心**发出的雷达、时间进度、目标速度。
-* 回合预算：stage ≥ 10 原本是 800 步（8 s @100 Hz），本项目后段改成 1200 步。
+* 20x20 m arena, 4-16 randomly placed obstacles (stage decides the count), capture radius 1.0 m.
+* Pursuer actions are 2-dim: `a0` throttle in [-1, 1], `a1` yaw in [-1, 1]; **the policy is 100% PPO, no teacher, no rule
+  takeover**.
+* The evader is a script: move away from the pursuer, plus repulsion from walls and obstacles; its speed comes from the
+  curriculum (0 -> 1.5 -> 5.0 m/s).
+* Observation is 33-dim: own pose/velocity, heading components, target relative position and velocity, 16 rays emitted from
+  the **car centre**, time progress, target speed.
+* Episode budget: stage >= 10 was originally 800 steps (8 s at 100 Hz); the later part of this project uses 1200.
 
-**已知缺陷（2026-12 才修）**：早期 `reset()` 的避障判据只看"车心到障碍中心"的距离，
-忽略了车体 1.0×0.6 的几何，导致约 **4.4% 的回合开局 ≤20 步就撞**。修法是按车体半对角线
-（0.583 m + 2 cm 缓冲）判定，并用 0.5 m 网格做确定性兜底 → 400 次重置 0 碰撞。
+**Known defect (fixed only in 2026-12)**: the early `reset()` obstacle test only looked at "car centre to obstacle centre"
+distance and ignored the 1.0x0.6 body geometry, so about **4.4% of episodes collided within <=20 steps**. The fix tests the
+body half-diagonal (0.583 m + 2 cm buffer) with a 0.5 m grid as a deterministic fallback -> 0 collisions in 400 resets.
 
-> 证据：`src/train_gemini.py` 的 `STAGE_CONFIGS`、`_check_coll`、`_sample_start_poses`；`docs/REPORT.md` §8.1。
+> Evidence: `STAGE_CONFIGS`, `_check_coll`, `_sample_start_poses` in `src/train_gemini.py`; `docs/REPORT.md` 8.1.
 
 ---
 
-## 1. 两代难度阶梯
+## 1. Two generations of difficulty ladder
 
-| 代 | 阶段数 | 目标速度 | 障碍数 | 捕获半径 | 单阶段步数 | 合计 |
+| Generation | Stages | Target speed | Obstacles | Capture radius | Steps per stage | Total |
 |---|---|---|---|---|---|---|
-| 第一代 `archive/legacy_pipeline/gemini_train.py` | 9 | 0 → 1.5 m/s | 0 → 4 | 4.0 → 1.0 m | 0.8–1.2 M | ≈ 6.2 M |
-| 第二代 `src/train_gemini.py` | 12 | 0 → 1.5 m/s | 0 → **16** | 4.0 → 1.0 m | 0.8–3.0 M | **16.1 M** |
+| First `archive/legacy_pipeline/gemini_train.py` | 9 | 0 -> 1.5 m/s | 0 -> 4 | 4.0 -> 1.0 m | 0.8-1.2 M | ~6.2 M |
+| Second `src/train_gemini.py` | 12 | 0 -> 1.5 m/s | 0 -> **16** | 4.0 -> 1.0 m | 0.8-3.0 M | **16.1 M** |
 
-第二代把"障碍密度"从 4 个一路拉到 16 个（场地 400 m²，障碍半宽 0.9 m → 覆盖约 1/3 面积），
-这是本项目难度的主要来源：**不是追不上，是路上会撞**。
+The second generation pushes obstacle density all the way from 4 to 16 (400 m2 arena, obstacle half-width 0.9 m -> roughly a
+third of the area is covered). That is the main source of difficulty in this project: **you do not fail to catch it, you crash
+on the way**.
 
-> 证据：`archive/legacy_pipeline/gemini_train.py:18-40`、`src/train_gemini.py:26-40`。
+> Evidence: `archive/legacy_pipeline/gemini_train.py:18-40`, `src/train_gemini.py:26-40`.
 
 ---
 
-## 2. 九条改造路线（每条一个 checkpoint）
+## 2. Nine variant branches (one checkpoint each)
 
-在 12 阶段基线之上，前后试了九条互相独立的改造，每条都训出一个 checkpoint 并留在库里
-（中文名是评测脚本里原本就写好的标签）：
+On top of the 12-stage baseline, nine mutually independent modifications were tried; each one trained a checkpoint that stayed in
+the library (the labels are the ones originally hard-coded in the evaluation scripts):
 
-| checkpoint | 改造主题 | 改的是什么 |
+| Checkpoint | Theme | What was changed |
 |---|---|---|
-| `best_stage_12/best_model` | 一般阶段最佳 | 12 阶段课程的基线模型 |
-| `best_stage_12_big/best_model1` | 大型障碍物专项 | 换更粗的障碍物，逼策略留更大余量 |
-| `best_stage_12_improved_normal/best_model2` | 改进版一般 | 绕行奖励（过程式）+ 动态距离权重 |
-| `best_stage_12_hard/best_model3` | 困难场景专项 | 场景生成偏向角落/窄缝（60%→更难） |
-| `best_stage_12_corner/best_model4` | 角落聚焦专项 | 困难场景里 80% 是角落，20% 窄缝 |
-| `best_stage_12_corner_continue/best_model5` | 强化角落聚焦 | 在 corner 上继续加码（50% 困难场景） |
-| `best_stage_12_penalty/best_model6` | 靠近惩罚 + 角落惩罚 | `prox_factor = 1 + 0.5(1 - d/10)` 放大近距障碍惩罚；三区雷达同时 <0.25 时再罚 `5.0·(0.25 - min)` |
-| `best_stage_12_safe/best_model7` | 安全绕行 | 左右侧安全距离奖励（安全裕度）+ 通道穿越奖励 |
-| `best_stage_12_safe_v2/best_model8` | 增强版安全绕行 | 安全裕度系数加大（4×） |
+| `best_stage_12/best_model` | normal-stage best | the baseline model of the 12-stage curriculum |
+| `best_stage_12_big/best_model1` | large obstacles | thicker obstacles, forcing a larger safety margin |
+| `best_stage_12_improved_normal/best_model2` | improved normal | procedural detour reward + dynamic distance weighting |
+| `best_stage_12_hard/best_model3` | hard scenes | scene generation biased towards corners/narrow gaps (60% harder) |
+| `best_stage_12_corner/best_model4` | corner focus | 80% of hard scenes are corners, 20% narrow gaps |
+| `best_stage_12_corner_continue/best_model5` | reinforced corner focus | keeps pushing corners (50% hard scenes) |
+| `best_stage_12_penalty/best_model6` | proximity penalty + corner penalty | `prox_factor = 1 + 0.5(1 - d/10)` amplifies the near-obstacle penalty; when three lidar sectors are all < 0.25 it fines `5.0*(0.25 - min)` |
+| `best_stage_12_safe/best_model7` | safe detour | left/right lateral safety distance reward (margin) + channel-crossing reward |
+| `best_stage_12_safe_v2/best_model8` | reinforced safe detour | margin coefficient multiplied by 4 |
 
-奖励项的世代演化（同一个"基础骨架"上不断加料）：
+Generational evolution of the reward terms (more seasoning on the same backbone):
 
 ```
-基础：progress 40 / align 5 / speed 2.5 / warning 30(仅 <0.12 m) / turn 1.0 / collision 700
-  ↓ 加"安全裕度"（左右两侧开阔度）、"通道穿越"（穿缝加分）、"绕行"（过程式）
-  ↓ 加"动态距离权重"（越近越重）、"近距障碍惩罚增强"（prox_factor）
-  ↓ 加"角落危险惩罚"（三区雷达同时逼近）
+base: progress 40 / align 5 / speed 2.5 / warning 30 (only below 0.12 m) / turn 1.0 / collision 700
+  -> add "safety margin" (left/right openness), "channel crossing" (credit for squeezing through), "detour" (procedural)
+  -> add "dynamic distance weighting" (heavier when close), "amplified near-obstacle penalty" (prox_factor)
+  -> add "corner danger penalty" (three lidar sectors closing at once)
 ```
 
-**这一段的价值不在于哪条赢了，而在于它证明了：每一条单点改造都能在验证集上变好，
-而它们互相之间不可比较** —— 这正是后来必须引入固定种子 + 留出集的原因。
+**The value of this stretch is not which branch won, but that it proved: every single-point modification can improve the
+validation set, and they are not comparable with each other** - which is exactly why fixed seeds and holdout sets had to be
+introduced later.
 
-> 精确到每一项权重的奖励表（含 8 个附加项）见 [`SHOWCASE.md`](SHOWCASE.md) §3。
+> For the reward table down to each individual weight (including the 8 added terms) see [`SHOWCASE.md`](SHOWCASE.md) section 3.
 >
-> 证据：`archive/legacy_pipeline/corner_penalty_train.py:167-215`（prox_factor 与角落惩罚的完整实现）、
-> `archive/legacy_pipeline/RL_train.py:24-40`（安全裕度与通道奖励）、`archive/legacy_pipeline/improve_train.py` / `obstack.py`（绕行 + 动态权重）、
-> `archive/legacy_pipeline/viewer1.py:45-60` 与 `archive/legacy_pipeline/test_model7.py:18-26`（九个 checkpoint 的官方中文标签）。
+> Evidence: `archive/legacy_pipeline/corner_penalty_train.py:167-215` (complete implementation of prox_factor and the corner
+> penalty), `archive/legacy_pipeline/RL_train.py:24-40` (margin and channel rewards),
+> `archive/legacy_pipeline/improve_train.py` / `obstack.py` (detour + dynamic weighting),
+> `archive/legacy_pipeline/viewer1.py:45-60` and `archive/legacy_pipeline/test_model7.py:18-26` (the official labels of the
+> nine checkpoints).
 
 ---
 
-## 3. 横评：两次结论不一样，这才是重点
+## 3. Benchmark: the two rounds disagree, and that is the point
 
-**第一次（旧口径）**：1000 回合、随机场景、7 个模型——`archive/legacy_pipeline/all_models_comparison_20260318_123056.png`
+**First round (old protocol)**: 1000 episodes, random scenes, 7 models - `archive/legacy_pipeline/all_models_comparison_20260318_123056.png`
 
-| 模型 | 成功率 | 平均成功时间 |
+| Model | Success | Mean capture |
 |---|---|---|
-| 靠近惩罚和角落惩罚专项 | **82.4%** | 2.28 s |
-| 角落聚焦专项 | 81.4% | 2.33 s |
-| 安全裕度专项 | 81.4% | 2.29 s |
-| 强化角落聚焦专项 | 80.9% | 2.31 s |
-| 改进版一般 | 79.1% | 2.31 s |
-| 增强安全裕度专项 | 77.7% | 2.32 s |
-| 大型策略梯度专项 | 76.8% | 2.33 s |
+| proximity + corner penalty | **82.4%** | 2.28 s |
+| corner focus | 81.4% | 2.33 s |
+| safety margin | 81.4% | 2.29 s |
+| reinforced corner focus | 80.9% | 2.31 s |
+| improved normal | 79.1% | 2.31 s |
+| reinforced safety margin | 77.7% | 2.32 s |
+| large policy-gradient variant | 76.8% | 2.33 s |
 
-**第二次（固定种子）**：250 回合、同一套种子、9 个模型 —— `results/model_comparison.json`
+**Second round (fixed seeds)**: 250 episodes, one shared seed set, 9 models - `results/model_comparison.json`
 
-| 模型 | 成功率 | 捕获时间 | 碰撞 |
+| Model | Success | Capture time | Collision |
 |---|---|---|---|
-| **角落聚焦 best_model4** | **79.6%** | 3.00 s | 20.0% |
-| 改进版一般 best_model2 | 78.4% | 2.94 s | 20.4% |
-| 困难场景 / 强化角落 | 78.0% | 2.93 s | 22.0% |
-| 基线 / 角落惩罚 | 76.8% | 2.92 s | 20.8% |
-| 大型障碍 / 安全绕行 | 76.4% | 2.88 s | 21–24% |
-| 增强安全绕行 | 74.0% | 2.93 s | 25.2% |
+| **corner focus best_model4** | **79.6%** | 3.00 s | 20.0% |
+| improved normal best_model2 | 78.4% | 2.94 s | 20.4% |
+| hard scenes / reinforced corner | 78.0% | 2.93 s | 22.0% |
+| baseline / corner penalty | 76.8% | 2.92 s | 20.8% |
+| large obstacles / safe detour | 76.4% | 2.88 s | 21-24% |
+| reinforced safe detour | 74.0% | 2.93 s | 25.2% |
 
-两次排序**几乎反转**（旧口径第一名 82.4% 的"角落惩罚"在新口径只有 76.8%）。原因有两层：
-旧口径是随机场景、不可复现；且单组 250 回合的种子方差约 ±6 pt，足以翻转名次。
-从此本项目立下三条评测纪律：**`--hash-seeds` 去相关、n ≥ 250、两组独立留出集 + 配对 McNemar**。
+The two rankings **nearly invert** (the old-protocol winner at 82.4%, "corner penalty", scores only 76.8% under the new
+protocol). Two reasons: the old protocol used random scenes and was not reproducible; and the seed variance of a single
+250-episode set is about +/-6 pt, enough to flip a ranking. Since then the project has enforced three evaluation rules:
+**`--hash-seeds` decorrelation, n >= 250, two independent holdout sets plus a paired McNemar test**.
 
-> 证据：`results/model_comparison.json`、`docs/REPORT.md` §1。
+> Evidence: `results/model_comparison.json`, `docs/REPORT.md` section 1.
 
 ---
 
-## 4. 之后：把蓝车提速到红车上限（本项目最"工程"的一段）
+## 4. Afterwards: pushing the evader to the pursuer's ceiling (the most engineering-heavy stretch)
 
-| 轮次 | 做法 | 结果 | 详见 |
+| Round | Approach | Result | Detail |
 |---|---|---|---|
-| 速度课程 | 8 级（1.5→2.0→2.5→3.0→3.5→3.8→4.4→5.0）+ 顶层精修，2.96 M 步 | 5.0 m/s 下 72%，3.3 倍速 | §5 |
-| 预算 | 800 → 1200 步，权重一字不改 | **66.8 → 68.8%，超时 6.0 → 0.8%** | §10 |
-| 角点奖励 | 保留原奖励，只加"四角间隙 + 转向加权" | 验证集 +6 pt，留出集 wash | §8.3 |
-| 角点间隙观测 | 33 → 37 维，加宽输入层零初始化热启动 | 新 4 列权重只学到 1% | §9 |
-| 角点 TTC 观测 | 把"间隙"换成"预测接触时间" | +2.0 pt，两组方向一致但 p=0.33 | §13 |
-| 奖励重配 | align 5→1、turn 1→0.1、collision 700→2500、加 TTC 罚 | 行为完全没动（300 k 步推不动先验） | §12 |
-| 提前刹车规则 | 诊断用：雷达 <0.4 m 收油 | 成功率 −25 pt，碰撞率 0 变化 | §12.4 |
+| Speed curriculum | 8 levels (1.5 -> 2.0 -> 2.5 -> 3.0 -> 3.5 -> 3.8 -> 4.4 -> 5.0) + top-level polish, 2.96 M steps | 72% at 5.0 m/s, 3.3x | 5 |
+| Budget | 800 -> 1200 steps, weights untouched | **66.8 -> 68.8%, timeouts 6.0 -> 0.8%** | 10 |
+| Corner reward | keep the original reward, add "four-corner clearance + yaw-weighted" terms | validation +6 pt, holdout wash | 8.3 |
+| Corner clearance observation | 33 -> 37 dim, warm start with zero-initialised widened layer | the new 4 columns only reach 1% weight | 9 |
+| Corner TTC observation | replace "clearance" with "predicted contact time" | +2.0 pt, both sets agree in direction but p=0.33 | 13 |
+| Reward re-weighting | align 5->1, turn 1->0.1, collision 700->2500, add a TTC penalty | behaviour did not move at all (300 k steps cannot move the prior) | 12 |
+| Early-braking rule | diagnostic only: cut throttle when lidar < 0.4 m | success -25 pt, collision change 0 | 12.4 |
 
-**唯一稳定为正的改动是预算**，其余全部落在噪声内。这不是"没做出东西"，而是把"什么是噪声"
-量化了出来——报告里逐条写了验证集为什么好看、换留出集为什么洗白。
-
----
-
-## 5. 诊断：问题到底在哪
-
-`src/diagnostics/monitor_behavior.py` 把每步的 12 个奖励项拆开、同时记录几何量，200 回合（5.0 m/s）得到：
-
-* 控制器是 **bang-bang**：油门中位数在成功/碰撞/超时三种结局下**都是 1.00**，`|a1|` 均值 0.99。
-* 失败回合**从来没接近过**蓝车：碰撞回合历史最近距离均值 **5.83 m**，只有 2.1% 进过 2 m。
-* 撞角瞬间：车角间隙 **0.010 m**、`|ω|` 1.95、车速 4.16 m/s、**中心雷达仅 0.060 m ≈ 14 ms**。
-* 满速满舵的极限转弯半径 `v/ω = 5/3 = 1.67 m`，绕开 0.9 m 半宽角点需要 ≲1.2 m → **几何上做不到**。
-* 奖励结构：`align` 每步拿 3.4（成功）/3.2（超时），而 `progress` 只有 0.53/0.07；
-  整回合超时收益 ≈3400，是成功回合 6161 的 **55%** → "绕圈遛弯"是有利可图的。
-
-结论：瓶颈是**车角扫掠不在观测里 + 转向常年饱和**，不是奖励权重没调好。
+**The only reliably positive change is the budget**; everything else sits inside the noise. That is not "nothing was achieved" -
+it quantifies what noise is: the report explains, item by item, why the validation set looked good and why the holdout washed it
+out.
 
 ---
 
-## 关键数字
+## 5. Diagnostics: where the problem actually is
 
-| 指标 | 数值 | 出处 |
+`src/diagnostics/monitor_behavior.py` decomposes all 12 reward terms per step while recording geometry, 200 episodes at
+5.0 m/s:
+
+* the controller is **bang-bang**: median throttle is 1.00 in all three outcomes (success / collision / timeout), mean `|a1|`
+  is 0.99.
+* failing episodes **never got close** to the evader: collision episodes had a mean closest approach of **5.83 m**, and only 2.1%
+  ever entered 2 m.
+* at the moment of a corner impact: corner clearance **0.010 m**, `|omega|` 1.95, speed 4.16 m/s, **centre lidar only 0.060 m
+  ~ 14 ms**.
+* the full-speed full-lock minimum turn radius is `v/omega = 5/3 = 1.67 m`, while clearing a 0.9 m half-width corner needs
+  <= 1.2 m -> **geometrically impossible**.
+* reward structure: `align` pays 3.4 per step (success) / 3.2 (timeout), while `progress` pays only 0.53 / 0.07; a whole timeout
+  episode yields ~3400, which is **55%** of a successful episode's 6161 -> "circling around" is profitable.
+
+Conclusion: the bottleneck is **corner sweep missing from the observation + permanently saturated steering**, not badly tuned
+reward weights.
+
+---
+
+## Key numbers
+
+| Metric | Value | Source |
 |---|---|---|
-| 12 阶段课程总步数 | 16.1 M | `STAGE_CONFIGS` 累加 |
-| 本项目后段新增训练 | ≈ 6 M | 课程 2.96 M + 专项 ≈ 3 M |
-| 蓝车最高速度 | 5.0 m/s（红车上限，基线 3.3×） | `results/speed_curve_1200.json` |
-| 交付模型成功率 | 71–73.5%（1.5–3.8 m/s）／66% @5.0 | 同上，n=200/点 |
-| 最强单点收益 | 预算 800→1200：+2.0 pt，超时 6.0→0.8% | §10.2 |
-| 九 checkpoint 横评最好 | 79.6%（固定种子）/ 82.4%（旧随机口径） | §1、§3 |
-| 撞角反应时间 | 0.060 m @4.16 m/s ≈ 14 ms | §11.3 |
+| 12-stage curriculum, total steps | 16.1 M | sum over `STAGE_CONFIGS` |
+| Training added in this project's later phase | ~6 M | curriculum 2.96 M + specials ~3 M |
+| Max evader speed | 5.0 m/s (pursuer ceiling, 3.3x the baseline) | `results/speed_curve_1200.json` |
+| Delivered model success | 71-73.5% (1.5-3.8 m/s) / 66% at 5.0 | same, n=200 per point |
+| Strongest single-point gain | budget 800->1200: +2.0 pt, timeouts 6.0->0.8% | 10.2 |
+| Best of the nine-checkpoint benchmark | 79.6% (fixed seeds) / 82.4% (old random protocol) | 1, 3 |
+| Corner-impact reaction time | 0.060 m at 4.16 m/s, ~14 ms | 11.3 |
 
 ---
 
-## 证据索引
+## Evidence index
 
-| 想验证的结论 | 去哪看 |
+| Claim to verify | Where to look |
 |---|---|
-| 难度阶梯与总步数 | `src/train_gemini.py:26-40` |
-| 九条改造路线 | `models/best_stage_12*/` + `archive/legacy_pipeline/viewer1.py:45-60` |
-| 旧口径横评原图 | `archive/legacy_pipeline/all_models_comparison_20260318_123056.png` |
-| 固定种子横评 | `results/model_comparison.json` + `figures/01_model_comparison_800.png` |
-| 每一轮的完整叙述 | `docs/REPORT.md` §1–§14 |
-| 复现性 | `results/repro_manifest.json` + `src/tools/verify_repro.py` |
+| Difficulty ladder and total steps | `src/train_gemini.py:26-40` |
+| Nine variant branches | `models/best_stage_12*/` + `archive/legacy_pipeline/viewer1.py:45-60` |
+| Original old-protocol benchmark figure | `archive/legacy_pipeline/all_models_comparison_20260318_123056.png` |
+| Fixed-seed benchmark | `results/model_comparison.json` + `figures/01_model_comparison_800.png` |
+| Full narrative of every round | `docs/REPORT.md` sections 1-14 |
+| Reproducibility | `results/repro_manifest.json` + `src/tools/verify_repro.py` |

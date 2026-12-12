@@ -1,105 +1,126 @@
-# 双车追逃任务：最终模型评测 + 课程学习提速（蓝车 1.5 → 5.0 m/s）
+# Dual-Car Pursuit: final model evaluation + curriculum speed-up (evader 1.5 -> 5.0 m/s)
 
-> **范围说明**：本报告只覆盖「在已有九模型之上」的这一段工作（横评 → 速度课程 → 预算 → 角点专项 → 诊断）。
-> 更早的 9/12 阶段课程、九条改造路线、两次横评与旧口径原图，见 [`HISTORY.md`](HISTORY.md)。
+> **Scope**: this report covers only the work done **on top of the existing nine models**
+> (benchmark -> speed curriculum -> episode budget -> corner attempts -> diagnostics).
+> The earlier 9/12-stage curriculum, the nine variant branches, and the two benchmark rounds
+> with their original figures are in [`HISTORY.md`](HISTORY.md).
 >
-> 工作区：`D:/AI_Project/Pendulum-v1/dual_car_project`
-> 环境：stage-12 随机场景（16 个障碍物、20×20 场地、成功半径 1.0 m）
-> 回合预算：第 1–9 节为 **800 步 / 8 s**；自第 10 节起改成 **1200 步 / 12 s**（最终交付按 1200 步）
-> 红车 = pursuer（纯 PPO 策略控制），蓝车 = target（原环境的脚本逃逸逻辑）
+> Workspace: `D:/AI_Project/Pendulum-v1/dual_car_project`
+> Environment: stage-12 random scenes (16 obstacles, 20x20 m arena, capture radius 1.0 m)
+> Episode budget: sections 1-9 use **800 steps / 8 s**; from section 10 on it is **1200 steps / 12 s**
+> (the final delivery uses 1200)
+> Red car = pursuer (pure PPO policy), blue car = target (the original environment's scripted evasion)
 
 ---
 
-## 1. 结论速览
+## 1. Conclusions at a glance
 
-| 项目 | 结果 |
+| Item | Result |
 |---|---|
-| 参评模型 | 9 个 `models/best_stage_12*/` 下的 best 模型（统一 250 回合固定种子协议） |
-| 最高成功率模型 | **`best_model4`（角落聚焦专项）79.6%**，碰撞 20.0%，平均捕获 3.00 s |
-| 续训方式 | 以 best_model4 为起点，8 级速度课程 + 2 次顶层精修，共 **~2.96 M 步** |
-| 蓝车最终速度 | **5.0 m/s = 红车速度上限**（红车实测成功回合平均速度 3.78 m/s） |
-| 最终模型成功率 | **72.0%**（两个独立留出种子集合并，n=350），碰撞 21%，平均捕获 3.8 s |
-| 同一速度下的原模型 | 73.4%（n=350）→ **差距 1.4 个百分点，统计上无显著差异** |
-| 可复现性 | 已验证：同 seed 两次训练权重哈希与评测结果完全一致 |
+| Models compared | the 9 best models under `models/best_stage_12*/` (250 fixed-seed episodes, identical protocol) |
+| Best model | **`best_model4` (corner-focus branch) 79.6%**, collision 20.0%, mean capture 3.00 s |
+| Fine-tuning path | starting from best_model4: 8-level speed curriculum + 2 top-level polish rounds, **~2.96 M steps** |
+| Final evader speed | **5.0 m/s = the pursuer's own ceiling** (measured mean pursuer speed over successful episodes: 3.78 m/s) |
+| Final model success | **72.0%** (two independent holdout seed sets pooled, n=350), collision 21%, mean capture 3.8 s |
+| Original model at the same speed | 73.4% (n=350) -> **1.4 pt gap, not statistically significant** |
+| Reproducibility | verified: same seed twice gives identical weight hash and identical evaluation results |
 
-一句话：**蓝车被提速到与红车相同（3.3 倍），成功率从 79.6% 降到 ~72%，并保持稳定；这个 72% 与"不做课程学习、直接拿原模型去追 5.0 m/s 蓝车"的 73.4% 等价。** 也就是说，课程学习在本任务中没有把红车变得更强，而是把"能在红车极限速度下稳定捕获"这件事变成了一个有据可查、可复现的策略族（每个速度一个 checkpoint）。
+In one sentence: **the evader was sped up to match the pursuer (3.3x) and success fell from 79.6% to ~72%,
+stably; that 72% is equivalent to taking the original model and chasing a 5.0 m/s evader without any
+curriculum (73.4%).** In other words, the curriculum did not make the pursuer stronger - it turned
+"capturing at the pursuer's own speed limit, reproducibly" into a documented policy family with one
+checkpoint per speed.
 
-### 第二轮补充（初始位姿修复 + 角点撞击专项）——最终交付以这一节为准
+### Round-2 addendum (initial-pose fix + corner-collision work) - this is the authoritative section
 
-| 项目 | 结果 |
+| Item | Result |
 |---|---|
-| 初始位姿重叠 | **已修**：改为"圆心到障碍 AABB 的距离 ≥ 车体半对角线"，重置即撞的回合从 4.4% → **0/250** |
-| 碰撞成因诊断 | 撞障回合中 **96% 在撞前一步角点间隙已 <0.20 m**、**91% 正在转向（|ω|>1）且速度 5.00 m/s**、正面撞击 0% —— 与"拐弯蹭角点"完全吻合 |
-| 角点专项奖励 | 新增"四角间隙"惩罚 + "夹角×转速"惩罚，1.5 m/s 验证集 76.7%→82.7%、碰撞 20%→15.3%；但独立留出集上 72.5% vs 原模型 75.0%，**没有稳定收益** |
-| 5.0 m/s 结论 | n=300 去相关种子、同一批回合计：原模型 **69.3%** / 角点1.5 精修 69.7% / 角点5.0 精修 65.0% / 上一轮课程 63.0% |
-| **最终交付** | **按约定用原模型**：`models/final_delivery/final_model.zip`（= best_model4，权重未改） |
-| 角点问题能否只靠奖励修好 | **不能**（详见 §8.4）：角点在观测里不可见，奖励只能"事后追责"，改不动行为 |
-| 第三轮：角点进观测（33→37 维） | 5.0 m/s：原 66.8% vs 角点观测 **67.6%**（碰撞 27.2%→26.0%，+0.8 pt 在噪声内）；1.5 m/s：75.6% vs 74.8%。**三次尝试一致：角点问题在这个指标下是结构性取舍，改观测也只能降 1–2 pt 碰撞**（详见 §9） |
-| 第四轮：回合预算 800→1200 步（**现行口径**） | 同一批 seeds 220000+、n=250：原模型 66.8% → **68.8%**、角点观测 67.6% → 71.6%；超时率 6.0% → 0.8%。再在 1200 预算下续训 300 k 步，两个独立留出集 73.2% / 76.0%，相对同权重不续训（69.6% / 76.8%）是 wash（p=0.85）→ 交付改为「原模型权重 + 1200 步预算」（详见 §10） |
+| Initial-pose overlap | **fixed**: the criterion is now "centre-to-obstacle-AABB distance >= half the body diagonal"; episodes that collide on reset went from 4.4% to **0/250** |
+| Collision anatomy | in crash episodes, **96% already had corner clearance < 0.20 m one step before impact**, **91% were turning (|omega| > 1) at 5.00 m/s**, head-on impact 0% - exactly "clipping the corner while turning" |
+| Corner-specific reward | added a "four-corner clearance" penalty plus a "angle x yaw-rate" penalty: validation set 76.7% -> 82.7%, collisions 20% -> 15.3%; but on the independent holdout 72.5% versus the original model's 75.0%, **no stable gain** |
+| 5.0 m/s conclusion | n=300 decorrelated seeds, same episodes: original **69.3%** / corner-1.5 polish 69.7% / corner-5.0 polish 65.0% / previous curriculum 63.0% |
+| **Final delivery** | **the original model, as agreed**: `models/final_delivery/final_model.zip` (= best_model4, weights unchanged) |
+| Can the corner problem be fixed by reward alone | **No** (see 8.4): corners are invisible in the observation, a reward can only assign blame after the fact and cannot change behaviour |
+| Round 3: corners into the observation (33 -> 37 dim) | 5.0 m/s: original 66.8% vs corner-obs **67.6%** (collision 27.2% -> 26.0%, +0.8 pt inside the noise); 1.5 m/s: 75.6% vs 74.8%. **Three attempts agree: under this metric the corner problem is a structural trade-off, and observations only buy 1-2 pt of collision** (see section 9) |
+| Round 4: episode budget 800 -> 1200 steps (**current protocol**) | same seeds 220000+, n=250: original 66.8% -> **68.8%**, corner-obs 67.6% -> 71.6%; timeout rate 6.0% -> 0.8%. Fine-tuning 300 k more steps under the 1200 budget gives 73.2% / 76.0% on two holdouts, versus 69.6% / 76.8% for the same weights without fine-tuning - a wash (p=0.85) -> delivery is "original weights + 1200-step budget" (see section 10) |
 
 
 ---
 
-## 2. "蓝车速度提升到红车相同"的两个口径
+## 2. Two definitions of "evader as fast as the pursuer"
 
-红车的速度不是常数：
+The pursuer's speed is not a constant:
 
-* 动作直接写入速度：`qvel[0:2] = action[0] * 5.0 * [cosθ, sinθ]` → **上限 5.0 m/s**；
-* 实际追击中需要转向、绕障，**成功回合的实测平均速度是 3.78 m/s**（250 回合 × 9 个模型一致，3.78–3.79）。
+* actions write velocity directly: `qvel[0:2] = action[0] * 5.0 * [cos(theta), sin(theta)]` -> **ceiling 5.0 m/s**;
+* in practice it has to turn and detour, so the **measured mean speed over successful episodes is 3.78 m/s**
+  (consistent across 250 episodes x 9 models, 3.78-3.79).
 
-所以本报告两条口径都覆盖：课程第 6 级 3.8 m/s = 与红车**平均速度**相同；第 8 级 5.0 m/s = 与红车**上限速度**相同。
+This report therefore covers both definitions: curriculum level 6 at 3.8 m/s = the pursuer's **mean** speed;
+level 8 at 5.0 m/s = the pursuer's **ceiling**.
 
-蓝车的 `target_speed` 直接决定其速度模长（`qvel[3:5] = target_speed * final_dir`），因此"蓝车速度"就是 `target_speed`，可精确设定与校验。
+The evader's `target_speed` directly sets its velocity magnitude (`qvel[3:5] = target_speed * final_dir`),
+so "evader speed" *is* `target_speed` - exactly specifiable and verifiable.
 
 ---
 
-## 3. 模型横向评测（第 1 步）
+## 3. Model benchmark (step 1)
 
-协议（对所有模型完全相同、可复现）：stage-12、每回合 `np.random.seed(k)`（k = 0…249）固定障碍布局与初始位姿、策略取确定性动作、观测用各模型自己的 VecNormalize 统计量归一化、250 回合。
+Protocol (identical and reproducible for every model): stage-12, per episode `np.random.seed(k)` with k = 0...249
+fixes the obstacle layout and initial poses, deterministic policy actions, observations normalised with each
+model's own VecNormalize statistics, 250 episodes.
 
-| 模型 | 说明 | 成功率 | 捕获时间 | 碰撞率 | 超时率 |
+| Model | Description | Success | Capture time | Collision | Timeout |
 |---|---|---|---|---|---|
-| **best_model4** | 角落聚焦专项 | **79.6%** | 3.00 s | 20.0% | 0.4% |
-| best_model2 | 改进版一般 | 78.4% | 2.94 s | 20.4% | 1.2% |
-| best_model3 | 困难场景专项 | 78.0% | 2.93 s | 22.0% | 0.0% |
-| best_model5 | 强化角落聚焦 | 78.0% | 2.93 s | 21.6% | 0.4% |
-| best_model | 基线 Stage12 | 76.8% | 2.92 s | 20.8% | 2.4% |
-| best_model6 | 靠近/角落惩罚 | 76.8% | 2.94 s | 22.0% | 1.2% |
-| best_model1 | 大型障碍物专项 | 76.4% | 2.89 s | 21.2% | 2.4% |
-| best_model7 | 安全绕行专项 | 76.4% | 2.87 s | 23.6% | 0.0% |
-| best_model8 | 增强版安全绕行 | 74.0% | 2.93 s | 25.2% | 0.8% |
+| **best_model4** | corner focus | **79.6%** | 3.00 s | 20.0% | 0.4% |
+| best_model2 | improved normal | 78.4% | 2.94 s | 20.4% | 1.2% |
+| best_model3 | hard scenes | 78.0% | 2.93 s | 22.0% | 0.0% |
+| best_model5 | reinforced corner focus | 78.0% | 2.93 s | 21.6% | 0.4% |
+| best_model | stage-12 baseline | 76.8% | 2.92 s | 20.8% | 2.4% |
+| best_model6 | proximity + corner penalty | 76.8% | 2.94 s | 22.0% | 1.2% |
+| best_model1 | large obstacles | 76.4% | 2.89 s | 21.2% | 2.4% |
+| best_model7 | safe detour | 76.4% | 2.87 s | 23.6% | 0.0% |
+| best_model8 | reinforced safe detour | 74.0% | 2.93 s | 25.2% | 0.8% |
 
-（250 回合的 95% 置信区间约 ±5 pt，所以前 6 名在统计上互相重叠；选 best_model4 是因为它同时是"点估计最高 + 崩溃率最低"的一档，且它的"角落封堵"行为正好是高速追击最需要的能力。）
+(The 95% confidence interval for 250 episodes is about +/-5 pt, so the top six overlap statistically. best_model4 was
+chosen because it is simultaneously the highest point estimate and the lowest collapse rate, and because its
+"corner blocking" behaviour is exactly the skill high-speed pursuit needs.)
 
-图：`figures/01_model_comparison_800.png`；数据：`results/model_comparison.json`
+Figure: `figures/01_model_comparison_800.png`; data: `results/model_comparison.json`
 
 ---
 
-## 4. 课程学习与续训设置（第 2–4 步）
+## 4. Curriculum and fine-tuning setup (steps 2-4)
 
-### 4.1 奖励函数（可改，已改）
+### 4.1 Reward function (modifiable, and modified)
 
-保留原奖励的全部骨架（进度、朝向对齐、障碍物贴近惩罚、卡死惩罚、通道奖励、成功/碰撞）以便迁移，只做三处针对性改动：
+The whole backbone of the original reward is kept (progress, heading alignment, proximity penalty, stall penalty,
+channel reward, success/collision) so the policy transfers; only three targeted changes were made:
 
-| 项 | 原值 | 新值 | 理由 |
+| Term | Old | New | Reason |
 |---|---|---|---|
-| 进度 `Δd` 权重 | 40 | **45** | 蓝车变快后"每秒接近量"变小，需要更强的稠密信号 |
-| 朝向对齐速度奖励 | 2.5（门限 0.8） | **3.0（门限 0.7）** | 抑制高速时不敢踩满油门 |
-| 前导拦截项（新增） | — | **1.2** | 纯追踪在等速逃逸下无法收敛，奖励朝"蓝车未来位置"速度方向对齐（`τ = clip(d/|v|, .15, 1.5)`） |
-| 每步代价 / 转向代价 | 0.3 / 1.0 | **0.45 / 0.8** | 减少原地磨蹭 |
-| 成功奖励 / 时间奖励 | 3000 / 2.0 | **2500 / 2.5** | 把权重挪给"更快解决" |
-| 碰撞 / 早期碰撞 | 700 / 500 | 不变 | 安全行为不退化 |
+| progress `delta_d` weight | 40 | **45** | with a faster evader the per-second approach shrinks, so the dense signal must be stronger |
+| aligned-speed reward | 2.5 (gate 0.8) | **3.0 (gate 0.7)** | stops the policy from being afraid to use full throttle at speed |
+| lead-intercept term (new) | - | **1.2** | pure pursuit does not converge against an equal-speed evader; reward velocity alignment with the evader's *future* position (`tau = clip(d/|v|, .15, 1.5)`) |
+| step cost / turn cost | 0.3 / 1.0 | **0.45 / 0.8** | less dawdling in place |
+| success reward / time bonus | 3000 / 2.0 | **2500 / 2.5** | shift weight towards "solve it faster" |
+| collision / early collision | 700 / 500 | unchanged | safety behaviour must not degrade |
 
-顶层精修（5.0 m/s）另试了一版"碰撞优先"奖励（碰撞 −1200、贴近惩罚 ×2、警戒区 0.16），实测没有提升（验证集 74.0% → 69.3–73.3%），说明失败瓶颈不是"不敢贴障碍"，而是高速下的物理取舍。
+A separate "collision-first" reward for the 5.0 m/s polish (collision -1200, proximity penalty x2, warning zone 0.16)
+was also tried and gave no gain (validation 74.0% -> 69.3-73.3%), which says the bottleneck is not "afraid to pass close"
+but a physical trade-off at speed.
 
-### 4.2 超参
+### 4.2 Hyperparameters
 
-`PPO`（从原 checkpoint 续训）：`lr=1e-4`（精修 5e-5~6e-5）、`n_steps=2048`×8 env、`batch=256`、`n_epochs=4`、`γ=0.99`、`λ=0.98`、`clip=0.15`、`ent_coef=0.003`、`target_kl=0.02`、`max_grad_norm=0.5`、`vf_coef=0.5`。
-关键点：`VecNormalize` 全程 `training=True`，每换一次速度只平移 obs 第 30 维（蓝车速度）的均值，使归一化后输入保持与训练时完全一致——**换速度时策略输入零漂移**。
+`PPO` (fine-tuned from the original checkpoint): `lr=1e-4` (5e-5 to 6e-5 for polish), `n_steps=2048` x 8 envs, `batch=256`,
+`n_epochs=4`, `gamma=0.99`, `lambda=0.98`, `clip=0.15`, `ent_coef=0.003`, `target_kl=0.02`, `max_grad_norm=0.5`, `vf_coef=0.5`.
 
-### 4.3 课程表（门控式）
+Key detail: `VecNormalize` keeps `training=True` throughout, and on every speed change only the mean of observation
+dimension 30 (evader speed) is shifted, so the normalised input stays exactly as it was during training -
+**zero policy-input drift when the speed changes**.
 
-| 级 | 蓝车速度 | 训练步数 | 验证成功率* |
+### 4.3 Curriculum table (gated)
+
+| Level | Evader speed | Steps | Validation success* |
 |---|---|---|---|
 | 1 | 1.50 | 60 k | 86.0% |
 | 2 | 2.00 | 360 k | 85.0% |
@@ -109,74 +130,86 @@
 | 6 | 3.80 | 360 k | 78.0% |
 | 7 | 4.40 | 360 k | 74.0% |
 | 8 | 5.00 | 360 k | 74.0% |
-| 8′ | 5.00 精修 | +320 k | 76.0% |
+| 8' | 5.00 polish | +320 k | 76.0% |
 
-\* 该级"最佳 checkpoint"在同级验证种子（50000+）上的成绩；**这是选点后的数字，存在赢家偏差，实际应以第 5 节独立留出测评为准。**
+\* the level's "best checkpoint" measured on that level's validation seeds (50000+); **these are numbers after
+selection, so they carry winner's bias - section 5's independent holdout evaluation is the real measure.**
 
-门控：验证成功率 ≥ 85% 提前升级；低于 72% 停止课程并保留上一级；否则用满 260 k 步 + 1 次 100 k 延长。
+Gating: promotion early if validation success >= 85%; stop the curriculum and keep the previous level below 72%;
+otherwise use the full 260 k steps plus one 100 k extension.
 
-### 4.4 遵守的约束
+### 4.4 Constraints honoured
 
-* **没有教师、没有规则接管**：红车动作 100% 来自 PPO 网络，无脚本控制器、无动作覆盖、无行为克隆；
-* 蓝车仍是原环境的逃逸脚本（这是任务本身/环境动力学，不是教师），其速度是课程变量；
-* 只改奖励与超参，网络结构、观测、动作空间、成功判据均未改动。
+* **No teacher, no rule takeover**: 100% of the pursuer's actions come from the PPO network - no scripted controller,
+  no action override, no behaviour cloning;
+* the evader is still the original environment's evasion script (that is task/environment dynamics, not a teacher),
+  and its speed is the curriculum variable;
+* only reward and hyperparameters were changed; network architecture, observation, action space and success criterion
+  are untouched.
 
 ---
 
-## 5. 结果（第 5 步）
+## 5. Results (step 5)
 
-### 5.1 课程内部曲线
+### 5.1 Internal curriculum curves
 
-`figures/08_speedup_800.png`（左：成功率 vs 蓝车速度；右：每级 checkpoint 成功率），数据 `results/speed_curve_*.json`、`results/curriculum_run.json`。
+`figures/08_speedup_800.png` (left: success vs evader speed; right: success per level checkpoint),
+data in `results/speed_curve_*.json`, `results/curriculum_run.json`.
 
-### 5.2 独立留出评测（决定交付哪个模型）
+### 5.2 Independent holdout evaluation (decides which model ships)
 
-同一批回合上对比"原最佳模型"与"课程最终模型"（确定性、共享 episode，排除场景难度差异）：
+Comparing "original best model" and "curriculum final model" on the same episodes (deterministic, shared episodes,
+so scene difficulty cancels out):
 
-| 蓝车速度 | 原 best_model4 | 课程最终模型 | 说明 |
+| Evader speed | Original best_model4 | Curriculum final | Note |
 |---|---|---|---|
-| 1.50 m/s | 78.0% | 76.5% | 持平（n=200） |
-| 3.80 m/s | 75.0% | 70.5% | 原模型略优（n=200） |
-| **5.00 m/s** | **73.4%** | **72.0%** | 持平（n=350，差 1.4 pt，不显著） |
+| 1.50 m/s | 78.0% | 76.5% | tie (n=200) |
+| 3.80 m/s | 75.0% | 70.5% | original slightly better (n=200) |
+| **5.00 m/s** | **73.4%** | **72.0%** | tie (n=350, 1.4 pt gap, not significant) |
 
-最终模型在 5.0 m/s 下的失败结构：碰撞 21%、超时 6–9%、平均捕获 3.8 s（预算 8 s）。
-→ 主要瓶颈是**高速绕障时的碰撞**；把蓝车再提速的空间已经耗尽，剩下的天花板来自"红车 5 m/s + 障碍物密度"这一物理设定。
+Failure structure of the final model at 5.0 m/s: collision 21%, timeout 6-9%, mean capture 3.8 s (budget 8 s).
+-> the bottleneck is **collisions while detouring at speed**; there is no headroom left for a faster evader, and the
+remaining ceiling comes from the physical setup "pursuer 5 m/s + this obstacle density".
 
-轨迹可视化：`figures/07_trajectories_5mps.png`（4 个回合，红=策略，蓝=逃逸，X=终点）。
+Trajectory visualisation: `figures/07_trajectories_5mps.png` (4 episodes, red = policy, blue = evader, X = endpoint).
 
-### 5.3 交付物（第一轮；最终以 §8.5 为准）
+### 5.3 Deliverables (round 1; section 8.5 is authoritative)
 
 ```
-models/curriculum_speed/final_model.zip            # 主交付：蓝车 5.0 m/s（=红车上限）
+models/curriculum_speed/final_model.zip            # main: evader 5.0 m/s (= pursuer ceiling)
 models/curriculum_speed/final_vec_normalize.pkl
-models/curriculum_speed/final_model_speed380.zip   # 备选：蓝车 3.8 m/s（=红车实测均值）
-models/curriculum_speed/final_model_speed250.zip   # 备选：蓝车 2.5 m/s（成功率最高档 85%）
-models/curriculum_speed/final_model_speed150.zip   # 备选：蓝车 1.5 m/s（验证集 86%，与原始模型同速）
-models/curriculum_speed/level_XX.XX/model.zip      # 每一级的速度专用 checkpoint
-models/curriculum_speed/level_5.00_polish/         # 顶层精修
-results/curriculum_final.json                      # 清单 + 每级指标 + 留出评测
+models/curriculum_speed/final_model_speed380.zip   # alternate: evader 3.8 m/s (= measured pursuer mean)
+models/curriculum_speed/final_model_speed250.zip   # alternate: evader 2.5 m/s (highest success, 85%)
+models/curriculum_speed/final_model_speed150.zip   # alternate: evader 1.5 m/s (validation 86%, same speed as the original)
+models/curriculum_speed/level_XX.XX/model.zip      # one speed-specific checkpoint per level
+models/curriculum_speed/level_5.00_polish/         # top-level polish
+results/curriculum_final.json                      # manifest + per-level metrics + holdout evaluation
 ```
 
-加载示例：
+Loading example:
 
 ```python
-import rl_boot                                    # 必需：屏蔽本机 tensorboard/tensorflow 冲突
+import rl_boot                                    # required: stubs out the local tensorboard/tensorflow conflict
 from stable_baselines3 import PPO
 from curriculum_speed_train import SpeedCurriculumEnv, REWARD
-env  = SpeedCurriculumEnv(target_speed=5.0, reward=REWARD)   # 想测 3.8 就改这里
+env  = SpeedCurriculumEnv(target_speed=5.0, reward=REWARD)   # change here to test 3.8
 model = PPO.load("models/curriculum_speed/final_model.zip", device="cpu",
                  custom_objects={"learning_rate": 1e-4})
 ```
 
-注意：换蓝车速度时，观测第 30 维必须按该 checkpoint 的 `level_speed` 重新居中（见 `archive/superseded/eval_speed_curve.py` 里的 `keep` 计算），否则速度输入会偏离训练分布。
+Note: when changing the evader speed, observation dimension 30 must be re-centred on that checkpoint's `level_speed`
+(see the `keep` computation in `archive/superseded/eval_speed_curve.py`), otherwise the speed input drifts off the
+training distribution.
 
 ---
 
-## 6. 可复现性
+## 6. Reproducibility
 
-* 全流程固定种子：`--seed 42`；`random / numpy / torch` 同步播种；`torch.set_num_threads(1)`；`torch.use_deterministic_algorithms(True)`；`DummyVecEnv`（无多进程，避免跨进程随机流）。
-* 评测：episode k 的种子唯一决定障碍布局 + 初始位姿，策略确定性，归一化用保存的统计量 → 同一条命令永远得到同一个数。
-* **已验证**（`src/tools/verify_repro.py`，16384 步训练跑两遍）：
+* Fixed seeds throughout: `--seed 42`; `random / numpy / torch` seeded together; `torch.set_num_threads(1)`;
+  `torch.use_deterministic_algorithms(True)`; `DummyVecEnv` (no multiprocessing, hence no cross-process random streams).
+* Evaluation: the seed of episode k uniquely determines the obstacle layout and initial poses, the policy is
+  deterministic, and normalisation uses the saved statistics -> the same command always yields the same number.
+* **Verified** (`src/tools/verify_repro.py`, two runs of a 16384-step training):
 
 ```
 run1 hash 083e70c7bea2b47c... SR 72.5%  obs_mean[0] 0.0034593322
@@ -184,13 +217,13 @@ run2 hash 083e70c7bea2b47c... SR 72.5%  obs_mean[0] 0.0034593322
 REPRODUCIBLE (16384 steps, seed 42)
 ```
 
-复现命令（按顺序）：
+Reproduction commands (in order):
 
 ```bash
-python src/evaluation/compare_models.py                                     # 9 模型横评 -> results/model_comparison.json
-python src/curriculum_speed_train.py --init auto --seed 42       # 8 级课程 -> models/curriculum_speed/level_*
-python src/training/continue_level.py --level 5.00 --steps 320000          # 顶层精修
-python src/tools/finalize_curriculum.py                                # 选出交付 checkpoint + 清单
+python src/evaluation/compare_models.py                                     # 9-model benchmark -> results/model_comparison.json
+python src/curriculum_speed_train.py --init auto --seed 42       # 8-level curriculum -> models/curriculum_speed/level_*
+python src/training/continue_level.py --level 5.00 --steps 320000          # top-level polish
+python src/tools/finalize_curriculum.py                                # pick the delivery checkpoint + manifest
 python archive/superseded/eval_speed_curve.py --model models/curriculum_speed/final_model.zip \
     --norm models/curriculum_speed/final_vec_normalize.pkl --level-speed 5.0 --label curriculum \
     --out results/speed_curve_final.json
@@ -200,497 +233,569 @@ python src/visualization/plot_trajectory.py --model models/curriculum_speed/fina
 python src/tools/verify_repro.py
 ```
 
-版本：Python 3.9.13 / torch 2.8.0+cpu / mujoco 2.3.7 / stable-baselines3 2.7.1 / numpy 2.0.2。
+Versions: Python 3.9.13 / torch 2.8.0+cpu / mujoco 2.3.7 / stable-baselines3 2.7.1 / numpy 2.0.2.
 
-### 本机环境的一个坑（已绕过）
+### One local environment pitfall (already worked around)
 
-全局 site-packages 里 numpy 2.0.2 与 matplotlib 3.7.2（numpy 1.x 编译）冲突，而 `stable_baselines3` 会经 `torch.utils.tensorboard → tensorflow → keras → sklearn` 触发崩溃。解决办法：
+In the global site-packages numpy 2.0.2 conflicts with matplotlib 3.7.2 (built against numpy 1.x), and
+`stable_baselines3` crashes through `torch.utils.tensorboard -> tensorflow -> keras -> sklearn`. The fix:
 
-1. `python -m venv --system-site-packages .venv_rl` + `pip install matplotlib==3.9.2`（兼容 numpy 2）；
-2. `src/rl_boot.py` 里把 `torch.utils.tensorboard` 替换为空壳（只用它记录日志时才需要真 tensorboard）。
+1. `python -m venv --system-site-packages .venv_rl` plus `pip install matplotlib==3.9.2` (numpy 2 compatible);
+2. `src/rl_boot.py` replaces `torch.utils.tensorboard` with an empty shell (real tensorboard is only needed when
+   logging to it).
 
-所有脚本开头都会 `import rl_boot`。
-
----
-
-## 7. 局限与后续可做的事
-
-1. **绝对数值受种子集影响较大**：同一模型在 3 个种子集上 5.0 m/s 的成绩是 68.0% / 69.5% / 75.3%（n=200/200/150），说明单点评测的方差比想象的大，反过来也说明"原模型 73.4% vs 课程 72.0%"这种 1–2 pt 的差异没有意义。
-2. **成功率天花板 ~72–75%**：主要失败是碰撞（21%）与超时（6–9%）。想突破需要动任务/指标本身，例如把每回合预算从 800 步放宽到 1200 步（超时可直接转为成功，但指标口径会变），或让红车也做"减速—再加速"的动作空间设计。
-3. **课程学习的真实收益**：不是"更强的策略"，而是"单一策略在全速度区间（1.5–5.0 m/s）都保持 70–86% 的可用性 + 每级一个可复现 checkpoint"。若目标是极致成功率，直接用 best_model4（1.5 m/s 下 79.6%）。
-4. **环境本身有个先天缺陷（对所有模型一致）**：初始位姿的避障判据用的是"中心距 > 障碍半宽 + 0.8"，对 0.9 m 的大障碍物会漏掉"车角与障碍角重叠"的情况。实测 best_model4 的 250 回合里有 **11 回合（4.4%）在 20 步内就碰撞结束**（其中 4 回合在 ≤12 步内），这类回合基本不可能赢。它把所有模型的绝对成功率压低约 4 个点，且对比较是公平的（各模型同比例受损）。要修就改 `reset()` 的避障判据（用 AABB/半径 1.0 的圆），但会改变历史模型的评测口径，需重跑全部基准。
-5. `best_model4` 的领先还没有多 seed 复核（单次 250 回合），若要发表级结论应做 5×250 回合的重复评测。
+Every script imports `rl_boot` at the top.
 
 ---
 
-## 8. 第二轮：初始位姿修复 / 角点撞击专项 / 等速结论复核
+## 7. Limitations and further work
 
-### 8.1 初始位姿重叠（已修）
+1. **Absolute numbers depend heavily on the seed set**: the same model at 5.0 m/s scores 68.0% / 69.5% / 75.3% across three
+   seed sets (n=200/200/150), so single-point evaluation has more variance than intuition suggests - which also means a
+   1-2 pt difference such as "original 73.4% vs curriculum 72.0%" is meaningless.
+2. **Success ceiling ~72-75%**: the failures are collisions (21%) and timeouts (6-9%). Breaking through requires changing
+   the task or the metric itself, for example widening the episode budget from 800 to 1200 steps (timeouts convert directly
+   into successes, but the metric definition changes), or giving the pursuer a "decelerate-then-accelerate" action space.
+3. **The real benefit of the curriculum**: not "a stronger policy" but "a single policy that stays usable at 70-86% across
+   the whole speed range 1.5-5.0 m/s, plus one reproducible checkpoint per level". If the goal is peak success, just use
+   best_model4 (79.6% at 1.5 m/s).
+4. **The environment has a birth defect (identical for all models)**: the initial-pose obstacle test used
+   "centre distance > obstacle half-width + 0.8", which for a 0.9 m obstacle misses the case "car corner overlaps obstacle
+   corner". Measured: best_model4 had **11 of 250 episodes (4.4%) ending in a collision within 20 steps** (4 of them within
+   12 steps), and such episodes are practically unwinnable. This depresses every model's absolute success by about 4 pt and
+   is fair for comparisons (all models lose proportionally). Fixing it means changing `reset()`'s test (AABB / radius-1.0
+   circle), but that changes the historical evaluation protocol and requires re-running every benchmark.
+5. `best_model4`'s lead has not been re-checked with multiple seeds (a single 250-episode run); publication-grade claims
+   need 5x250 repeated evaluation.
 
-原 `reset()` 的避障判据是"中心距 > 障碍半宽 + 0.8"，对 0.9 m 的大障碍会漏掉"车角插进障碍角"的情况。
-现在改成按车体真实几何判定：
+---
+
+## 8. Round 2: initial-pose fix / corner collisions / equal-speed re-check
+
+### 8.1 Initial-pose overlap (fixed)
+
+The original `reset()` obstacle test was "centre distance > obstacle half-width + 0.8", which for a 0.9 m obstacle misses
+"car corner inside obstacle corner". It now uses the body's real geometry:
 
 ```python
 # src/train_gemini.py
-def _box_clearance(point, center, half):   # 点到 AABB 的距离（内部为负）
-def _pose_is_clear(pos, margin=0.583+0.02): # 车体半对角线 + 2 cm 缓冲，同时检查墙
+def _box_clearance(point, center, half):   # distance from point to AABB (negative inside)
+def _pose_is_clear(pos, margin=0.583+0.02): # half body diagonal + 2 cm buffer, also checks the walls
 ```
 
-采样 2000 次仍不成功时用 0.5 m 网格做确定性兜底，保证**永远不会生成重叠位姿**。
+If 2000 samples still fail, a 0.5 m grid provides a deterministic fallback, so **an overlapping pose can never be generated**.
 
-验证：`resets that start in collision: 0 / 400`；对评测用的 250 个种子 `0 / 250`。
-副作用：早段（≤20 步）碰撞回合比例从 4.4% 明显下降，所有模型绝对成功率因此上浮。
+Verification: `resets that start in collision: 0 / 400`; for the 250 evaluation seeds `0 / 250`.
+Side effect: the share of early (<=20 step) collision episodes drops noticeably, so every model's absolute success rises.
+Residual: 3.2% of episodes still start with a "four-corner clearance" of only 0.04-0.15 m (centre distance 0.78 m - legal
+but tight); at 5 m/s such an episode clips a corner within 0.1 s of the first hard turn. That is no longer "overlap" but the
+same behavioural problem as 8.2. To eliminate it entirely, raise the `_pose_is_clear` margin from 0.603 to 0.75-0.9 (which
+would lift every model by a few more points, at the cost of re-running all evaluations).
 
-残留情况：仍有 3.2% 的回合初始"四角间隙"只有 0.04–0.15 m（中心距 0.78 m，合法但不宽裕），
-这种回合在 5 m/s 下一起步急转就会在 0.1 s 内蹭到角点——这已经不是"重叠"，而是 §8.2 的同一个行为问题。
-若要彻底消除，把 `_pose_is_clear` 的 margin 从 0.603 提到 0.75–0.9 即可（会让所有模型再多涨几个点，但需重跑全部评测）。
+### 8.2 Collision anatomy (`src/diagnostics/diag_collisions.py`)
 
-### 8.2 碰撞成因诊断（`src/diagnostics/diag_collisions.py`）
-
-对原模型在 1.5 m/s、200 回合：
+For the original model at 1.5 m/s, 200 episodes:
 
 ```
 success 74.5% | crashes 47
-pre-crash corner clearance: mean 0.01  median -0.01  => 96% 在撞前已进入 0.20 m 角点带
+pre-crash corner clearance: mean 0.01  median -0.01  => 96% already inside the 0.20 m corner band before impact
 turning(|omega|>1) & clearance<0.20 : 91%
-clearance>0.30（正面/与角点无关）    : 0%
+clearance>0.30 (head-on / unrelated to corners) : 0%
 pre-crash speed 5.00 m/s, |omega| mean 2.30 rad/s
 ```
 
-即：**红车全速冲向蓝车、在绕障拐弯时用自己的车角/车侧扫到障碍角点**，正面撞 0 例。用户的判断完全正确。
-根因是观测：16 根射线都从**车心**发出、间隔 22.5°，车角（距车心 0.583 m）在急转时扫出的那一小段空间既不在射线上，也来不及在 5 m/s 下反应（0.3 m ≈ 6 步 ≈ 0.06 s）。
+That is: **the pursuer charges at full speed, and while turning around an obstacle its own corner or flank sweeps the
+obstacle corner** - zero head-on impacts. The user's read was exactly right.
+The root cause is the observation: all 16 rays leave from the **car centre** at 22.5 degree spacing, so the sliver of space
+swept by a corner (0.583 m from the centre) during a hard turn is neither on a ray nor physically reachable in time at
+5 m/s (0.3 m is about 6 steps, about 0.06 s).
 
-### 8.3 角点专项奖励（实现了，但没解决）
+### 8.3 Corner-specific reward (implemented, did not solve it)
 
-保持原奖励一字不改，只加两项（`src/training/corner_aware_train.py`）：
+The original reward is kept verbatim, with two terms added (`src/training/corner_aware_train.py`):
 
 ```
 r -= w_corner      * max(0, 0.45 - clearance)
-r -= w_corner_turn * max(0, 0.45 - clearance) * (|ω|/3) * (|v|/5)
+r -= w_corner_turn * max(0, 0.45 - clearance) * (|omega|/3) * (|v|/5)
 ```
 
-`clearance` = 车体 4 个角到最近障碍 AABB / 墙的最小距离（`SpeedCurriculumEnv.corner_clearance()`）。
+`clearance` = the minimum distance from the body's 4 corners to the nearest obstacle AABB / wall
+(`SpeedCurriculumEnv.corner_clearance()`).
 
-结果（验证集 130000+，150 回合）：
+Results (validation seeds 130000+, 150 episodes):
 
-| 阶段 | 成功率 | 碰撞 |
+| Stage | Success | Collision |
 |---|---|---|
-| 起始（原模型） | 76.7% | 20.0% |
-| +180 k 步（corner 25 / turn 20） | 82.7% | 15.3% |
+| start (original model) | 76.7% | 20.0% |
+| +180 k steps (corner 25 / turn 20) | 82.7% | 15.3% |
 
-验证集看着有效，但换独立留出集后收益基本消失：
+It looks effective on the validation set, but the gain essentially vanishes on independent holdouts:
 
-| 评测集 | 原模型 | 角点精修 | 差 |
+| Evaluation set | Original | Corner polish | Delta |
 |---|---|---|---|
-| 150000+，n=200 | 75.0% | 72.5% | −2.5 |
-| 200000+ 去相关，n=300 | 74.0% | 75.3% | +1.3 |
-| 碰撞率（同上两组） | 22.5% / 24.7% | 23.0% / 23.0% | ≈0 |
+| 150000+, n=200 | 75.0% | 72.5% | -2.5 |
+| 200000+ decorrelated, n=300 | 74.0% | 75.3% | +1.3 |
+| Collision (same two sets) | 22.5% / 24.7% | 23.0% / 23.0% | ~0 |
 
-**结论：角点奖励是个"洗白"（wash）**——三个独立评测点平均 +0.4 pt、碰撞 −0.9 pt，都在噪声内。验证集上那 +6 pt 是选点偏差。
+**Conclusion: the corner reward is a wash** - averaged over three independent evaluation points it is +0.4 pt with
+collisions -0.9 pt, all inside the noise. The +6 pt on the validation set was selection bias.
 
-### 8.4 为什么"只改奖励"修不好，以及正确的修法
+### 8.4 Why "reward only" cannot fix it, and what would
 
-* 角点在**观测**里不可见：奖励只能在撞上之后追责，策略无法预判"我的角还有 5 cm 就要扫到"。
-* 在 5.0 m/s 下还有个硬取舍：留出安全余量 = 少切弯 = 直接转成超时。实测 5.0 m/s 精修后碰撞从 25% 涨到 30%、成功率从 69.3% 掉到 65.0%，就是这个取舍在起作用。
-* 真正的修法（需要重训，本次未做）：
-  1. **把 4 个角点间隙加进观测**（33 → 37 维），或把 4 根射线改成"车角方向的短距射线"，让策略能看见；
-  2. 或者把车体碰撞几何从 1.0×0.6 的盒子改成内切圆（等价于缩小碰撞体积），让"擦角"不再致命；
-  3. 观测一变，12 阶段课程必须从头训（约 3 M 步），不能沿用现有权重。
+* The corner is **invisible** in the observation: a reward can only assign blame after impact, the policy cannot predict
+  "my corner is 5 cm away from sweeping something".
+* At 5.0 m/s there is also a hard trade-off: leaving safety margin = cutting less = turning directly into timeouts. The
+  measured behaviour of the 5.0 m/s polish - collisions 25% -> 30%, success 69.3% -> 65.0% - is exactly that trade-off.
+* The real fixes (needing retraining, not done this round):
+  1. **put the 4 corner clearances into the observation** (33 -> 37 dim), or turn 4 rays into "short rays aimed at the car
+     corners", so the policy can see;
+  2. or change the body collision geometry from a 1.0x0.6 box to an inscribed circle (i.e. shrink the collision volume) so
+     that "clipping a corner" is no longer fatal;
+  3. any observation change forces the 12-stage curriculum to be retrained from scratch (about 3 M steps); the existing
+     weights cannot be reused.
 
-### 8.5 等速（5.0 m/s）复核与最终取舍
+### 8.5 Equal-speed (5.0 m/s) re-check and the final trade-off
 
-同一批 episode 的配对评测（去相关种子 200000+，n=300）：
+Paired evaluation on the same episodes (decorrelated seeds 200000+, n=300):
 
-| 模型 | 成功率 | 捕获时间 | 碰撞 | 超时 |
+| Model | Success | Capture time | Collision | Timeout |
 |---|---|---|---|---|
-| **原 best_model4** | **69.3%** | 4.06 s | 25.0% | 5.7% |
-| 角点1.5 精修 | 69.7% | 4.14 s | 24.3% | 6.0% |
-| 角点5.0 精修 | 65.0% | 3.99 s | 30.0% | 5.0% |
-| 上一轮课程 final | 63.0% | 3.88 s | 30.3% | 6.7% |
+| **original best_model4** | **69.3%** | 4.06 s | 25.0% | 5.7% |
+| corner-1.5 polish | 69.7% | 4.14 s | 24.3% | 6.0% |
+| corner-5.0 polish | 65.0% | 3.99 s | 30.0% | 5.0% |
+| previous curriculum final | 63.0% | 3.88 s | 30.3% | 6.7% |
 
-（另一组种子 150000+/n=200 的排序不同：原 63.0 / 角点1.5 67.5 / 角点5.0 70.0 / 课程 66.5 —— 说明单组种子的 ±6 pt 方差足以翻转排序，只有"5.0 精修不优于原模型"这个结论在两组上都成立。）
+(Another seed set, 150000+/n=200, orders differently: original 63.0 / corner-1.5 67.5 / corner-5.0 70.0 / curriculum 66.5 -
+so the +/-6 pt variance of a single seed set is enough to flip a ranking. Only the conclusion "the 5.0 polish is not better
+than the original model" holds on both sets.)
 
-**按约定：等速续训没有比原模型更好 → 最终交付原模型** `models/final_delivery/final_model.zip`。
-上一轮课程的全部 checkpoint 仍保留在 `models/curriculum_speed/` 作为实验记录，`results/curriculum_final.json` 里记了取舍依据。
+**As agreed: equal-speed fine-tuning did not beat the original model -> the original model ships**,
+`models/final_delivery/final_model.zip`. All checkpoints from the previous curriculum remain in
+`models/curriculum_speed/` as experiment records, and `results/curriculum_final.json` records the rationale.
 
 ---
 
-## 9. 第三轮：把角点"看见"（观测 33 → 37 维）
+## 9. Round 3: making the corners "visible" (observation 33 -> 37 dim)
 
-### 9.1 为什么不从零重训
+### 9.1 Why not retrain from scratch
 
-先试了压缩版 12 阶段课程（`archive/superseded/corner_obs_train.py`）：每阶段 60 k 步时 S01（静止目标、无障碍、成功半径 4 m）
-跑完仍是 0%，S02 只有 6%；而且当时机器上还有另一个项目的训练在跑，吞吐只有 ~180 步/秒，
-2.6 M 步要 2 小时以上。**结论：从零重训在这个算力预算下不可行**，改用热启动。
+A compressed 12-stage curriculum was tried first (`archive/superseded/corner_obs_train.py`): at 60 k steps per stage,
+S01 (static target, no obstacles, success radius 4 m) still finished at 0%, and S02 reached only 6%; on top of that another
+project was training on the same machine, throughput was ~180 steps/s, and 2.6 M steps would have taken over 2 hours.
+**Conclusion: retraining from scratch is not feasible on this compute budget**, so warm-starting was used instead.
 
-### 9.2 加宽输入层 + 零初始化（`src/training/expand_obs_train.py`）
+### 9.2 Widening the input layer + zero initialisation (`src/training/expand_obs_train.py`)
 
 ```
 W_new[:, 0:33] = W_old         W_new[:, 33:37] = 0
 ```
 
-step 0 时策略与原模型**完全一致**（实测 `max|dAction| = 0.0`、`max|dValue| = 0.0`），
-角点特征只在训练中逐步获得权重 —— 这样只改变一个变量："策略能不能用上角点感知"。
-配套要改三处：VecNormalize 统计量手工扩到 37 维（新 4 维 mean 0 / var 1，原始值直通）、
-重建 `RolloutBuffer`、**重建 optimizer**。
+At step 0 the policy is **exactly** the original model (measured `max|dAction| = 0.0`, `max|dValue| = 0.0`), and the corner
+features only gain weight during training - so exactly one variable changes: "can the policy use corner perception".
+Three supporting changes are needed: extend the VecNormalize statistics to 37 dims by hand (new 4 dims mean 0 / var 1, raw
+values passed through), rebuild the `RolloutBuffer`, and **rebuild the optimizer**.
 
-> ⚠️ 第一遍跑错了：换掉 `net[0]` 后 optimizer 仍持有旧参数的引用，第一层整体被冻结，
-> 4 个新列的权重整整 560 k 步都还是 0.0（表现为"结果有变化"但其实是其余层在漂移）。
-> 在收尾检查权重范数时才发现。修法是 `policy.optimizer = opt_cls(policy.parameters(), **kwargs)`，
-> 修后 6 k 步新列范数就从 0.0 涨到 0.05。下面全部是**修好之后**的数据。
+> Warning: the first run was wrong. After replacing `net[0]` the optimizer still referenced the old parameters, so the first
+> layer was frozen and the 4 new columns stayed at 0.0 for the entire 560 k steps (which looked like "results changed" but was
+> really the other layers drifting). It was caught while checking weight norms during wrap-up. The fix is
+> `policy.optimizer = opt_cls(policy.parameters(), **kwargs)`; after the fix the new-column norm rose from 0.0 to 0.05 within
+> 6 k steps. Everything below is **post-fix** data.
 
-### 9.3 结果
+### 9.3 Results
 
-验证集（选点用 130000+ / 131000+，150 回合）：
+Validation set (selection seeds 130000+ / 131000+, 150 episodes):
 
-| 阶段 | 起始 | 最佳 | 碰撞 | 超时 |
+| Stage | Start | Best | Collision | Timeout |
 |---|---|---|---|---|
-| 1.5 m/s，+240 k 步 | 76.7% | **83.3%** | 20.0% → 16.0% | 3.3% → 0.7% |
-| 5.0 m/s，+320 k 步 | 68.7% | 71.3% | 25.3% → 23.3% | 6.0% → 5.3% |
+| 1.5 m/s, +240 k steps | 76.7% | **83.3%** | 20.0% -> 16.0% | 3.3% -> 0.7% |
+| 5.0 m/s, +320 k steps | 68.7% | 71.3% | 25.3% -> 23.3% | 6.0% -> 5.3% |
 
-独立留出（220000+ 去相关种子，n=250，同一批回合）：
+Independent holdout (220000+ decorrelated seeds, n=250, same episodes):
 
-| 蓝车速度 | 原模型 | 角点观测(37 维) | 差 |
+| Evader speed | Original | Corner obs (37 dim) | Delta |
 |---|---|---|---|
-| 1.50 m/s | **75.6%**（碰撞 22.0%，超时 2.4%） | 74.8%（碰撞 22.4%，超时 2.8%） | −0.8 |
-| 5.00 m/s | 66.8%（碰撞 27.2%，超时 6.0%） | **67.6%**（碰撞 26.0%，超时 6.4%） | +0.8 |
+| 1.50 m/s | **75.6%** (collision 22.0%, timeout 2.4%) | 74.8% (collision 22.4%, timeout 2.8%) | -0.8 |
+| 5.00 m/s | 66.8% (collision 27.2%, timeout 6.0%) | **67.6%** (collision 26.0%, timeout 6.4%) | +0.8 |
 
-学到的角点权重（第一层输入列范数）：策略网 0.076（1.5）/ 0.14（5.0），价值网 0.39 / 0.63，
-而原有 33 列是 15.4 —— **策略确实用上了，但权重只有 0.5%–1% 量级**。
+Learned corner weights (first-layer input-column norms): policy net 0.076 (1.5) / 0.14 (5.0), value net 0.39 / 0.63, versus
+15.4 for the original 33 columns - **the policy does use them, but only at the 0.5%-1% scale**.
 
-### 9.4 结论：三次尝试一致的负结果
+### 9.4 Conclusion: a negative result, consistent across three attempts
 
-| 尝试 | 5.0 m/s 效果 | 1.5 m/s 效果 |
+| Attempt | Effect at 5.0 m/s | Effect at 1.5 m/s |
 |---|---|---|
-| ① 只加角点奖励（§8.3） | −4.3 pt | +0.4 pt（wash） |
-| ② 角点观测（第一层被冻结，无效实验） | — | — |
-| ③ 角点观测（修正后） | +0.8 pt（碰撞 −1.2 pt） | −0.8 pt（碰撞 +0.4 pt） |
+| (1) corner reward only (8.3) | -4.3 pt | +0.4 pt (wash) |
+| (2) corner observation (first layer frozen, invalid experiment) | - | - |
+| (3) corner observation (fixed) | +0.8 pt (collision -1.2 pt) | -0.8 pt (collision +0.4 pt) |
 
-* 把角点放进观测**确实**能略微降低碰撞（5.0 m/s 下 27.2% → 26.0%），但成功率的收益被
-  **超时**抵消：看得见角点就要留余量，留余量就追不上 5 m/s 的蓝车。
-* 这个取舍是结构性的：在"8 秒内必须抓到"的指标下，绕角余量本身就是亏本买卖。
-  奖励整形改不动（①），给观测也改不动（③），因为策略只在权重量级 1% 的程度上愿意用它。
-* 因此**等速交付仍然是原模型**（`models/final_delivery/final_model.zip`），符合既定规则。
-  角点观测版留档：`models/corner_obs_v2/`（37 维观测，v2_1.50.zip / v2_5.00.zip）；
-  第一遍的错误版本（optimizer 未重建、第一层冻结）已在收口时删除，不提供下载。
+* Putting corners into the observation **does** slightly reduce collisions (27.2% -> 26.0% at 5.0 m/s), but the success gain
+  is cancelled by **timeouts**: seeing the corner means leaving margin, and leaving margin means failing to catch a 5 m/s evader.
+* The trade-off is structural: under a "must catch within 8 s" metric, corner margin is a losing deal. Reward shaping cannot
+  change it (1), and neither can extra observations (3), because the policy only wants them at the 1% weight scale.
+* Therefore **the equal-speed delivery remains the original model** (`models/final_delivery/final_model.zip`), consistent with
+  the rule. The corner-observation version is archived at `models/corner_obs_v2/` (37-dim, v2_1.50.zip / v2_5.00.zip); the
+  buggy first version (optimizer not rebuilt, first layer frozen) was deleted during wrap-up and is not offered for download.
 
-### 9.5 真正能突破的方向（按性价比排序）
+### 9.5 Where a breakthrough could actually come from (ranked by cost-effectiveness)
 
-1. **放宽每回合预算 800 → 1200 步**：5.0 m/s 下超时占 5–6%、碰撞占 26%，放宽后超时几乎全部转成成功
-   （预计 +4~5 pt），代价是指标口径变成"12 秒内抓到"，需要同步重评原模型。
-2. **把"角点间隙"换成"角点接触时间"** `clearance / (|v|·sinθ + ε)`，让策略看到的是"还有 0.2 秒撞上"
-   而不是"还有 0.3 米"——这才是它做决策真正需要的量。
-3. **缩小红车碰撞几何**（1.0×0.6 盒子 → 内切圆），让"擦角"不再致命；这会改变物理设定，
-   但比继续在奖励/观测上加维度更直接。
-4. 以上任一改动都要重训（本机 ~10 分钟/0.5 M 步），且必须用去相关种子 + n≥250 才判得出来。
+1. **Widen the episode budget 800 -> 1200 steps**: at 5.0 m/s timeouts are 5-6% and collisions 26%, so after widening almost all
+   timeouts convert into successes (estimated +4 to +5 pt), at the cost of the metric becoming "caught within 12 s", which
+   requires re-evaluating the original model too.
+2. **Replace "corner clearance" with "corner time-to-contact"** `clearance / (|v|*sin(theta) + eps)`, so the policy sees
+   "0.2 s until impact" instead of "0.3 m left" - that is the quantity it actually needs for decisions.
+3. **Shrink the pursuer's collision geometry** (1.0x0.6 box -> inscribed circle) so clipping a corner is no longer fatal; this
+   changes the physics, but is more direct than adding more reward/observation dimensions.
+4. Any of the above needs retraining (~10 minutes per 0.5 M steps on this machine) and must be judged with decorrelated seeds and
+   n >= 250.
 
 ---
 
-## 10. 第四轮：回合预算 800 → 1200 步
+## 10. Round 4: episode budget 800 -> 1200 steps
 
-### 10.1 怎么改的
+### 10.1 What changed
 
-`train_gemini.IntegratedPursuitEnv` 里预算是硬编码的（`800 if stage>=10 else 500`），直接改会同时改变三个东西：
-截断时刻、`obs[31]=steps/max_steps` 这个时间特征、以及成功奖励里 `(max_steps-steps)*2.0` 的时间项。为了把
-"只延长预算"和"顺带改了策略输入分布"分开，`SpeedCurriculumEnv` 新增两个独立旋钮：
+The budget is hard-coded in `train_gemini.IntegratedPursuitEnv` (`800 if stage>=10 else 500`), and changing it directly would
+alter three things at once: the truncation moment, the time feature `obs[31] = steps/max_steps`, and the time term
+`(max_steps-steps)*2.0` inside the success reward. To separate "extend the budget" from "also shift the policy input
+distribution", `SpeedCurriculumEnv` gained two independent knobs:
 
 ```python
-max_steps         # 截断阈值（真正的回合预算）
-time_norm_steps   # 只决定 obs[31] 的分母（默认跟随 max_steps）
+max_steps         # truncation threshold (the actual episode budget)
+time_norm_steps   # only sets the denominator of obs[31] (follows max_steps by default)
 ```
 
-`evaluate()` / `src/evaluation/paired_eval.py` / `src/diagnostics/probe_budget.py` / `src/visualization/plot_trajectory.py` 都加了对应开关。
-默认行为完全不变（仍是 800/800），所以第 1–9 节的所有数字仍可原样复现。
+`evaluate()` / `src/evaluation/paired_eval.py` / `src/diagnostics/probe_budget.py` / `src/visualization/plot_trajectory.py`
+all gained the matching switches. Default behaviour is unchanged (still 800/800), so every number in sections 1-9 still
+reproduces exactly.
 
-### 10.2 受控对照：同一批回合、同一份权重，只动预算（seeds 220000+，n=250，蓝车 5.0 m/s）
+### 10.2 Controlled comparison: same episodes, same weights, only the budget changes (seeds 220000+, n=250, evader 5.0 m/s)
 
-| 配置 | 原模型(33 维) | 角点观测(37 维) |
+| Configuration | Original (33 dim) | Corner obs (37 dim) |
 |---|---|---|
-| 800 步 / 时间特征÷800（基线） | 66.8% | 67.6% |
-| 1200 步 / 时间特征仍÷800 | **68.8%**（碰撞 30.4%，超时 0.8%） | 70.8%（碰撞 28.0%，超时 1.2%） |
-| 1200 步 / 时间特征÷1200 | 66.4% | **71.6%**（碰撞 26.0%，超时 2.4%） |
+| 800 steps / time feature divided by 800 (baseline) | 66.8% | 67.6% |
+| 1200 steps / time feature still divided by 800 | **68.8%** (collision 30.4%, timeout 0.8%) | 70.8% (collision 28.0%, timeout 1.2%) |
+| 1200 steps / time feature divided by 1200 | 66.4% | **71.6%** (collision 26.0%, timeout 2.4%) |
 
-结论三条：
+Three conclusions:
 
-1. **延长预算本身是稳赚的**：+2.0 pt（原）/+3.2 pt（角点），超时率 6.0%→0.8%、6.4%→1.2%。
-2. **但不是"超时全变成功"**：15 个超时回合里只有 5 个（角点模型 8 个）在 1200 步内抓到，其余转成了**碰撞**
-   （碰撞 27.2%→30.4%）。蓝车一旦跑出包围圈就是无限期逃逸，多给 4 秒只是把"放弃"换成"赌一把"。
-3. **时间特征必须跟着预算一起缩放，否则会伤到旧策略**：对原模型（800 训出）把分母改成 1200，成功率反而
-   掉 2.4 pt（66.8→66.4，15 个回合由成功翻成失败）—— 因为它的输入分布被压缩了。所以续训一律用 1200/1200。
+1. **Extending the budget is a solid gain**: +2.0 pt (original) / +3.2 pt (corner), timeout rate 6.0% -> 0.8% and
+   6.4% -> 1.2%.
+2. **But timeouts do not all become successes**: of the 15 timeout episodes only 5 (8 for the corner model) are caught within
+   1200 steps, the rest turn into **collisions** (collision 27.2% -> 30.4%). Once the evader breaks out of the enclosure it
+   escapes indefinitely, so four extra seconds merely replace "give up" with "one more gamble".
+3. **The time feature must be scaled with the budget, otherwise the old policy is hurt**: changing the denominator to 1200 for
+   the original model (trained at 800) *lowers* success by 2.4 pt (66.8 -> 66.4, 15 episodes flipping from success to failure),
+   because its input distribution is compressed. So fine-tuning always uses 1200/1200.
 
-### 10.3 在 1200 预算下续训
+### 10.3 Fine-tuning under the 1200 budget
 
-`src/training/budget1200_train.py`：只改预算，**奖励原样不动**（`LEGACY`，无角点项），lr 5e-5、batch 256、epochs 4、
-16 并行环境、seed 42，各 300 k 步。
+`src/training/budget1200_train.py`: only the budget changes, **the reward is untouched** (`LEGACY`, no corner terms),
+lr 5e-5, batch 256, epochs 4, 16 parallel envs, seed 42, 300 k steps each.
 
-| 起点 | 起始验证 SR | 最佳验证 SR | 说明 |
+| Start | Initial validation SR | Best validation SR | Note |
 |---|---|---|---|
-| 原模型（33 维） | 73.3% | **75.3%** @60 k | 之后回落到 70–72.7%，噪声 ±5 pt |
-| 角点观测（37 维） | 71.3% | **72.7%** @120 k | 同样在 70–72.7% 之间徘徊 |
+| original model (33 dim) | 73.3% | **75.3%** @60 k | afterwards falls back to 70-72.7%, noise +/-5 pt |
+| corner obs (37 dim) | 71.3% | **72.7%** @120 k | likewise oscillating between 70 and 72.7% |
 
-验证集（seeds 131000+，n=150）噪声太大，不足以选型 —— 下面的判定全部用**未参与选点的去相关留出集**。
+The validation set (seeds 131000+, n=150) is too noisy to select on - every judgement below uses **decorrelated holdout sets
+that took no part in selection**.
 
-### 10.4 四个候选的独立判定（1200 步预算，蓝车 5.0 m/s，每组 n=250）
+### 10.4 Independent judgement of the four candidates (1200-step budget, evader 5.0 m/s, n=250 per set)
 
-| 候选 | 留出集 230000+（较难） | 留出集 250000+（较易） | 均值 | 碰撞（230k/250k） |
+| Candidate | Holdout 230000+ (harder) | Holdout 250000+ (easier) | Mean | Collision (230k/250k) |
 |---|---|---|---|---|
-| 原模型，未续训 | 69.6% | **76.8%** | 73.2% | 27.2% / 20.4% |
-| 原模型 + 1200 续训 | 70.0% | — | — | 26.0% / — |
-| 角点观测，未续训 | 72.0% | 71.6% | 71.8% | 23.6% / 24.4% |
-| **角点观测 + 1200 续训** | **73.2%** | 76.0% | **74.6%** | **22.8%** / 20.4% |
+| original, no fine-tuning | 69.6% | **76.8%** | 73.2% | 27.2% / 20.4% |
+| original + 1200 fine-tuning | 70.0% | - | - | 26.0% / - |
+| corner obs, no fine-tuning | 72.0% | 71.6% | 71.8% | 23.6% / 24.4% |
+| **corner obs + 1200 fine-tuning** | **73.2%** | 76.0% | **74.6%** | **22.8%** / 20.4% |
 
-配对 McNemar（250000+ 集，唯一有逐回合记录的组）：角点+续训 vs 原模型 **+13/−15，p=0.85**；
-vs 角点未续训 **+22/−11，p=0.080**。也就是说：**续训相比"同样权重不续训"是 wash（+1.4 pt 均值，p 远未显著）**，
-唯一接近显著的差异来自"角点观测"这一族本身。
+Paired McNemar (250000+ set, the only set with per-episode records): corner+fine-tuned vs original **+13/-15, p=0.85**;
+vs corner without fine-tuning **+22/-11, p=0.080**. In other words **fine-tuning is a wash relative to the same weights without
+fine-tuning (+1.4 pt mean, p far from significant)**, and the only near-significant difference belongs to the
+"corner-observation" family itself.
 
-1.5 m/s 复核（1200 预算，seeds 230000+，n=250）：原模型 80.8% / 角点观测(1.5 级) **82.0%** / 角点+续训 79.2%。
-**在 5.0 上续训出来的策略搬到 1.5 会掉 1.6 pt**，符合"专速专用"的直觉。
+1.5 m/s re-check (1200 budget, seeds 230000+, n=250): original 80.8% / corner obs (1.5 level) **82.0%** /
+corner+fine-tuned 79.2%. **A policy fine-tuned at 5.0 loses 1.6 pt when moved to 1.5**, which matches the "specialisation per
+speed" intuition.
 
-### 10.5 最终交付与口径变更
+### 10.5 Final delivery and the protocol change
 
-* 按既定规则（等速续训必须稳定优于原模型才替换原模型），本轮续训是 wash → **交付仍用原模型权重，
-  但回合预算改为 1200 步**：`models/final_delivery/budget1200/model.zip` + `vec_normalize.pkl`（33 维观测）。
-* 5.0 m/s 上的净收益：**66.8% → 69.6~76.8%**（两组留出集），碰撞率基本不变，平均捕获 3.8 s → 4.2 s，
-  最坏耗时 8 s → 12 s，**超时几乎消失（6.0% → 3.2%）**。
-* 备选（同样可用，在较难场景上更好）：`models/final_delivery/budget1200_alt_cornerobs/`（37 维观测，
-  角点特征 + 1200 续训），代价是 1.5 m/s 上掉 1.6 pt，且调用方要喂 37 维观测。
-* ⚠️ **指标口径已变**：验证/对比一律要带 `--max-steps 1200 --time-norm-steps 1200`；
-  `figures/08_speedup_800.png`、`results/model_comparison.json` 等是 800 步时代的产物，不可与新数字混算。
-* 复现：`src/diagnostics/probe_budget.py`（受控对照）、`src/training/budget1200_train.py`（续训）、`src/evaluation/paired_eval.py --max-steps 1200`
-  （判定）、`src/visualization/make_budget_chart.py`（图），全部 seed 固定、单线程、DummyVecEnv。
+* Following the established rule (equal-speed fine-tuning must beat the original model stably to replace it), this round's
+  fine-tuning is a wash -> **the delivery keeps the original weights but moves the episode budget to 1200 steps**:
+  `models/final_delivery/budget1200/model.zip` + `vec_normalize.pkl` (33-dim observation).
+* Net gain at 5.0 m/s: **66.8% -> 69.6-76.8%** (two holdouts), collision essentially unchanged, mean capture 3.8 s -> 4.2 s,
+  worst case 8 s -> 12 s, **timeouts almost disappear (6.0% -> 3.2%)**.
+* Alternative (equally usable, better on harder scenes): `models/final_delivery/budget1200_alt_cornerobs/` (37-dim observation,
+  corner features + 1200 fine-tuning), at the cost of -1.6 pt at 1.5 m/s and a caller that feeds 37 dims.
+* Warning: **the metric definition has changed** - validation and comparison must pass
+  `--max-steps 1200 --time-norm-steps 1200`; `figures/08_speedup_800.png`, `results/model_comparison.json` and friends are
+  artefacts of the 800-step era and must not be mixed with new numbers.
+* Reproduce: `src/diagnostics/probe_budget.py` (controlled comparison), `src/training/budget1200_train.py` (fine-tuning),
+  `src/evaluation/paired_eval.py --max-steps 1200` (judgement), `src/visualization/make_budget_chart.py` (figure) - all with
+  fixed seeds, single thread, DummyVecEnv.
 
 ---
 
-## 11. 行为与奖励信号监控：问题到底在哪
+## 11. Behaviour and reward-signal monitoring: where the problem actually is
 
-### 11.1 怎么测的
+### 11.1 How it was measured
 
-给 `SpeedCurriculumEnv._reward` 加了一个**默认关闭**的监控钩子（`env._trace`）：把每一一步的奖励按项拆开记录
-（progress / align / speed / intercept / warning / corner / stall / step / turn / channel / success / collision），
-同时记录几何与行为量（距离、车速、角速度、车角间隙、最小雷达读数、油门、偏航、方位角变化率、"蓝车逃跑方向到墙的空旷距离"）。
+`SpeedCurriculumEnv._reward` gained a monitoring hook (`env._trace`), **off by default**, that records every step's reward
+decomposed by term (progress / align / speed / intercept / warning / corner / stall / step / turn / channel / success /
+collision) together with geometry and behaviour (distance, speed, yaw rate, corner clearance, minimum lidar reading, throttle,
+yaw action, bearing rate, and "open distance from the evader's escape direction to the wall").
 
-`src/diagnostics/monitor_behavior.py`：交付模型（`budget1200/model.zip`）、蓝车 5.0 m/s、1200 步预算、**200 回合**、
-seeds 260000+ 去相关、确定性策略。同一批回合也跑了备选的 37 维角点观测模型做对照。
-奖励用的是交付模型**真正被训练的那一份**（`LEGACY`，即原环境奖励，`corner=0`、`intercept=0`）。
+`src/diagnostics/monitor_behavior.py`: the delivered model (`budget1200/model.zip`), evader 5.0 m/s, 1200-step budget,
+**200 episodes**, decorrelated seeds 260000+, deterministic policy. The same episodes were also run on the alternative 37-dim
+corner-observation model as a control. The reward used is **the one the delivered model was actually trained with**
+(`LEGACY`, i.e. the original environment reward, `corner=0`, `intercept=0`).
 
-### 11.2 三种结局的行为对比（每回合，200 回合）
+### 11.2 Behaviour by outcome (per episode, 200 episodes)
 
-| 结局 | 回合数 | 油门中位数 | 油门均值 | 刹车占比 | 偏航 \|a1\| 均值 | 最小转弯半径 p10 | 均速 | 角隙<0.2 的步占比 | 最接近蓝车距离 | 曾进入 2 m |
+| Outcome | Episodes | Median throttle | Mean throttle | Braking share | Mean \|a1\| | Min turn radius p10 | Mean speed | Share of steps with corner clearance < 0.2 | Closest approach to evader | Ever within 2 m |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 成功 | 147 (73.5%) | **1.00** | 0.76 | 11.8% | 0.994 | 1.67 m | 3.81 | 1.3% | 0.97 m | **100%** |
-| 碰撞 | 47 (23.5%) | **1.00** | 0.45 | 27.5% | 0.994 | 1.67 m | 3.83 | 5.9% | **5.83 m** | **2.1%** |
-| 超时 | 6 (3.0%) | **1.00** | 0.24 | 37.8% | 1.000 | 1.67 m | 3.75 | 5.7% | **5.54 m** | 16.7% |
+| Success | 147 (73.5%) | **1.00** | 0.76 | 11.8% | 0.994 | 1.67 m | 3.81 | 1.3% | 0.97 m | **100%** |
+| Collision | 47 (23.5%) | **1.00** | 0.45 | 27.5% | 0.994 | 1.67 m | 3.83 | 5.9% | **5.83 m** | **2.1%** |
+| Timeout | 6 (3.0%) | **1.00** | 0.24 | 37.8% | 1.000 | 1.67 m | 3.75 | 5.7% | **5.54 m** | 16.7% |
 
-三条立刻能看出来的事实：
+Three facts jump out immediately:
 
-1. **油门中位数在三种结局下都是 1.00**，偏航均值 0.99 —— 这是一个"bang-bang 全速满舵"控制器。
-   它不是在"追"，是在"全速冲"。
-2. **失败回合根本没接近过蓝车**：碰撞回合历史最近距离平均 5.8 m、只有 2.1% 曾进过 2 m；超时回合 5.5 m。
-   也就是说失败**不是"差一点抓到"**，是"在路上就撞了/一直在 6–7 m 外跟着绕"。
-3. **刹车只在出事时出现**：碰撞 27.5%、超时 37.8% 的步里有 `a0<-0.1`，而成功回合只有 11.8%。
-   刹车是"惊慌反应"，不是"提前减速"。
+1. **Median throttle is 1.00 in all three outcomes** and mean yaw magnitude is 0.99 - this is a "bang-bang, full throttle,
+   full steering" controller. It is not *pursuing*, it is *charging*.
+2. **Failing episodes never got close to the evader**: collision episodes had a mean closest approach of 5.8 m and only 2.1%
+   ever entered 2 m; timeout episodes 5.5 m. So failure is **not "just missed it"** - it is "crashed on the way, or circled at
+   6-7 m the whole time".
+3. **Braking only appears when things go wrong**: 27.5% of steps in collision episodes and 37.8% in timeouts have `a0 < -0.1`,
+   versus 11.8% in successful ones. Braking is a panic reaction, not anticipatory deceleration.
 
-### 11.3 碰撞的物理细节（撞前 5 步）
+### 11.3 The physics of a collision (5 steps before impact)
 
 ```
-车角间隙   均值 0.010 m   中位数 −0.004 m   100% 已进入 0.20 m 角点带
-角速度     均值 1.95 rad/s（95.7% 的回合 |ω|>1）
-车速       均值 4.16 m/s
-最小雷达读数 均值 0.060 m  ← 中心射线到障碍的距离
-撞前距离   均值 6.92 m（离蓝车还很远）
+corner clearance   mean 0.010 m   median -0.004 m   100% already inside the 0.20 m corner band
+yaw rate           mean 1.95 rad/s (95.7% of episodes had |omega| > 1)
+speed              mean 4.16 m/s
+min lidar reading  mean 0.060 m  <- distance from the centre ray to the obstacle
+pre-impact distance mean 6.92 m (still far from the evader)
 ```
 
-关键换算：中心雷达在**撞前 0.06 m** 才"看见"障碍，此时 4.16 m/s 只剩 **1.4 步 ≈ 14 ms**。
-而实测最小转弯半径 p10 = 1.67 m（= 5 m/s ÷ 舵量上限 3 rad/s，即满速满舵的极限圆），要绕开 0.9 m 半宽的障碍角点
-并留 0.2 m 余量，需要半径 ≤ 1.2 m 左右。**在满速+满舵下几何上做不到；能做的只有提前 0.5 s 减速或提前转向，
-而观测里没有任何"提前"的信息**（16 根射线从车心发出，22.5° 间隔，看不到自己 0.583 m 外的车角）。
+The key conversion: the centre ray only "sees" the obstacle **0.06 m before impact**, at which point 4.16 m/s leaves
+**1.4 steps, about 14 ms**. And the measured minimum turn radius p10 is 1.67 m (= 5 m/s / 3 rad/s steering limit, the extreme
+circle at full speed and full lock); to clear a 0.9 m half-width obstacle corner with 0.2 m margin you need roughly <= 1.2 m.
+**At full speed and full lock this is geometrically impossible; the only remedy is to slow down or turn 0.5 s earlier, and the
+observation contains nothing "earlier"** (16 rays from the car centre at 22.5 degree spacing cannot see your own corner 0.583 m
+away).
 
-碰撞对象分布：47 次全部是 `obs0…obs14 + pursuer_body`（障碍物），墙 1 次，**与蓝车相撞 0 次**
-（`_check_coll` 本来也把蓝车排除了）。
+Collision partners: all 47 are `obs0...obs14 + pursuer_body` (obstacles), the wall once, **the evader zero times**
+(`_check_coll` excludes the evader anyway).
 
-### 11.4 奖励信号分解（每步均值，按结局分组）
+### 11.4 Reward-signal decomposition (mean per step, grouped by outcome)
 
-| 项 | 权重 | 成功 | 碰撞 | 超时 |
+| Term | Weight | Success | Collision | Timeout |
 |---|---|---|---|---|
-| progress（闭距速度） | 40 | 0.534 | 0.022 | 0.066 |
-| **align（朝向蓝车）** | 5 | **3.445** | **2.739** | **3.164** |
-| speed（对准后给速度） | 2.5 | 1.277 | 0.971 | 1.160 |
-| intercept（前导拦截） | **0** | 0.000 | 0.000 | 0.000 |
-| warning（<0.12 m 才罚） | 30 | −0.255 | −0.363 | −0.277 |
-| corner（角点） | 0 | 0.000 | 0.000 | 0.000 |
-| step（时间） | 0.3 | −0.300 | −0.300 | −0.300 |
-| **turn（转向）** | 1.0 | **−0.994** | −0.994 | −0.995 |
-| channel（穿缝） | 1.0 | 0.060 | 0.035 | 0.025 |
-| success（一次性，平摊） | 3000 | 10.526 | 0 | 0 |
-| collision（一次性，平摊） | 700 | 0 | −3.144 | 0 |
-| **每步净回报** | | **+17.35** | **−24.61** | **+2.84** |
+| progress (closing speed) | 40 | 0.534 | 0.022 | 0.066 |
+| **align (heading at evader)** | 5 | **3.445** | **2.739** | **3.164** |
+| speed (gated on alignment) | 2.5 | 1.277 | 0.971 | 1.160 |
+| intercept (lead pursuit) | **0** | 0.000 | 0.000 | 0.000 |
+| warning (penalised only below 0.12 m) | 30 | -0.255 | -0.363 | -0.277 |
+| corner | 0 | 0.000 | 0.000 | 0.000 |
+| step (time) | 0.3 | -0.300 | -0.300 | -0.300 |
+| **turn (steering)** | 1.0 | **-0.994** | -0.994 | -0.995 |
+| channel (gap crossing) | 1.0 | 0.060 | 0.035 | 0.025 |
+| success (one-off, amortised) | 3000 | 10.526 | 0 | 0 |
+| collision (one-off, amortised) | 700 | 0 | -3.144 | 0 |
+| **net return per step** | | **+17.35** | **-24.61** | **+2.84** |
 
-由此得到四条"奖励设计问题"，全部有数字支撑：
+That yields four "reward design problems", each backed by numbers:
 
-1. **align 主导，且它是"不闭环"的**：3.4/步 对比 progress 只有 0.53/步（成功）甚至 0.02（碰撞）。
-   `align = cos(朝向, 指向蓝车)`，只要车头指着蓝车就满分，**不需要距离变小**。
-   这正好解释了 11.2 的现象：失败回合 6–7 m 处稳定跟飞，align 照拿 3.16/步。
-2. **超时仍然很赚**：整回合超时收益 ≈ 2.84 × 1200 ≈ **3400**，成功回合 6161 —— **"绕圈遛弯"能拿到成功回合 55% 的回报**。
-   终端奖金（2500–4100）相对"不干正事的持续收入"只有 1.2–1.8 倍，捕获的边际激励太弱。
-3. **撞一次的代价太便宜**：`collision = −700`，而常规正收益 ≈ 3.7/步 → **撞一次 ≈ 抵消 190 步（1.9 s）的收入**。
-   在 23.5% 的碰撞率下，全速冲刺的期望收益仍然是正的，这就是为什么策略从不预防性减速。
-4. **turn 惩罚与"绕障"直接冲突**：−0.994/步是全表最大的负项（占正收益的 21%），它等价于"每转一次罚一次"，
-   而转向是唯一能绕开角点的手段 → 结构性鼓励"把方向盘焊死、油门踩到底直冲"。
-5. **warning 窗口只有 0.12 m**：撞前一步只罚 1.8，而同一步 align+speed 给 4.7，**罚不如赚**，
-   且窗口在 5 m/s 下只有 2.3 步（23 ms）。没有任何项对"即将发生的碰撞"计费，也没有任何项奖励"提前减速"。
+1. **align dominates, and it is not closed-loop**: 3.4 per step versus progress at 0.53 (success) or 0.02 (collision).
+   `align = cos(heading, direction to evader)`, so pointing the nose at the evader earns full credit **without any reduction in
+   distance**. That explains 11.2 exactly: failing episodes fly in formation at 6-7 m and still collect 3.16 per step.
+2. **Timing out is still profitable**: a whole timeout episode yields about 2.84 x 1200 = **3400**, versus 6161 for a success -
+   **"circling around" earns 55% of a successful episode**. The terminal bonus (2500-4100) is only 1.2-1.8x the "do nothing
+   productive" income, so the marginal incentive to capture is too weak.
+3. **One crash is too cheap**: `collision = -700` against a routine positive income of about 3.7 per step -> **one crash costs
+   about 190 steps (1.9 s) of income**. At a 23.5% collision rate, charging at full speed still has positive expected value,
+   which is why the policy never slows down pre-emptively.
+4. **The turn penalty directly conflicts with detouring**: -0.994 per step is the largest negative term in the table (21% of
+   the positive income); it is equivalent to "a fine every time you steer", and steering is the only way to get around a corner
+   -> structurally it encourages "weld the wheel straight and floor it".
+5. **The warning window is only 0.12 m**: one step before impact it fines 1.8 while align+speed pay 4.7 in the same step, so
+   **the fine is smaller than the reward**; and at 5 m/s the window is 2.3 steps (23 ms). No term charges for an *imminent*
+   collision, and no term rewards anticipatory braking.
 
-顺带确认：**交付模型身上根本没有 `intercept`（前导拦截）项**——它是课程那轮的 v2 奖励才有的，权重 0。
-之前我在第一轮报告里说"新增前导拦截项"，对交付的这份 checkpoint 而言是无效的，这里更正。
+Also confirmed: **the delivered model does not contain the `intercept` (lead pursuit) term at all** - that only exists in the
+curriculum round's v2 reward, with weight 0. My first-round report said "added a lead-intercept term"; that is void for this
+delivered checkpoint, and this is the correction.
 
-### 11.5 对照：37 维角点观测模型（备选）行为几乎一样
+### 11.5 Control: the 37-dim corner-observation model behaves almost identically
 
-| 指标 | 主交付(33 维) | 备选(37 维) |
+| Metric | Main delivery (33 dim) | Alternative (37 dim) |
 |---|---|---|
-| 成功率 / 碰撞 | 73.5% / 23.5% | 70.5% / 25.5% |
-| 油门中位数 | 1.00 | 1.00 |
-| 偏航 \|a1\| | 0.994 | 0.994 |
-| 撞前角隙 / 角速度 / 车速 / 雷达 | 0.010 / 1.95 / 4.16 / 0.060 | 0.005 / 1.82 / 4.07 / 0.058 |
+| Success / collision | 73.5% / 23.5% | 70.5% / 25.5% |
+| Median throttle | 1.00 | 1.00 |
+| Yaw \|a1\| | 0.994 | 0.994 |
+| Pre-impact clearance / yaw rate / speed / lidar | 0.010 / 1.95 / 4.16 / 0.060 | 0.005 / 1.82 / 4.07 / 0.058 |
 
-加了 4 维车角间隙，**行为分布几乎没变**——与第 9 节"角点权重只学到 1% 量级"一致。说明瓶颈不在"看不看得见角点"，
-而在"看见了也来不及/没动机减速"。
+Adding 4 corner-clearance dims leaves the **behaviour distribution essentially unchanged** - consistent with section 9's "the
+corner weights only reach the 1% scale". So the bottleneck is not "can it see the corner" but "even when it sees it, it is too
+late / has no incentive to slow down".
 
-### 11.6 结论：问题出在三处互相咬合的结构
+### 11.6 Conclusion: three interlocking structures
 
-1. **观测**：唯一的距离信息是车心射出的 16 根射线，最短反应时间 14 ms；车角扫掠不可见（37 维版本也几乎没用上）。
-2. **奖励**：重"朝向"轻"闭距"（3.4 vs 0.53/步），超时仍拿 55% 回报，撞车只值 1.9 s 收入，转向被持续罚款 →
-   最优策略就是"全速+满舵+尽量直"。
-3. **控制器**：动作极值饱和（油门中位数 1.0、|偏航| 0.99），在 5 m/s 下这一组动作对应的最小转弯半径 1.67 m
-   大于"绕开障碍角点所需"的 ~1.2 m —— 饱和本身就是撞角点的直接原因。
+1. **Observation**: the only distance information is 16 rays from the car centre, giving a 14 ms minimum reaction time; corner
+   sweep is invisible (and the 37-dim version barely uses it either).
+2. **Reward**: heavy on heading, light on closing (3.4 vs 0.53 per step), timing out still pays 55% of a success, a crash costs
+   only 1.9 s of income, and steering is fined continuously -> the optimal policy is "full speed, full lock, as straight as
+   possible".
+3. **Controller**: actions saturate (median throttle 1.0, |yaw| 0.99), and at 5 m/s that action set implies a 1.67 m minimum
+   turn radius against the ~1.2 m needed to clear an obstacle corner - saturation itself is the direct cause of corner impacts.
 
-### 11.7 按性价比排序的修法（都还没做）
+### 11.7 Fixes ranked by cost-effectiveness (none done yet)
 
-1. **把"距离/角隙"换成"碰撞时间 TTC"**：`ttc = clear / max(ε, −d(clear)/dt)`，对 `ttc < 0.6 s` 罚。
-   这是唯一能在 0.6 s（60 步）前就开始"收费"的量，与 §9.5 的方向一致，但这次有监控数据支撑。
-2. **重配权重**：align 5 → 1（或改成 `cos·(1−dist/dist0)` 的闭环形式）、turn 1.0 → 0.1、
-   collision 700 → 2500（≈ 6.8 s 收入），并把捕获奖金提到"超时总收入"的 3 倍以上。
-3. **`speed` 项加障碍门控**：现在只在 `align>0.8` 时给，改成同时要求 `min_lidar > 0.8`，让"贴障碍还全速"不再有正收益。
-4. **方案 2+3 可以用同一份数据预估效果**：改动后先跑 200 回合监控，看 `clear<0.2` 的步占比和撞前 `ttc` 分布是否改善，
-   再决定是否进入长时间训练（避免又变成"验证集好看、留出集洗白"）。
+1. **Replace "distance / corner clearance" with time-to-collision**: `ttc = clear / max(eps, -d(clear)/dt)`, penalise
+   `ttc < 0.6 s`. This is the only quantity that can start charging 0.6 s (60 steps) ahead, consistent with 9.5, but now backed
+   by monitoring data.
+2. **Re-weight**: align 5 -> 1 (or make it closed-loop as `cos * (1 - dist/dist0)`), turn 1.0 -> 0.1, collision 700 -> 2500
+   (about 6.8 s of income), and raise the capture bonus above 3x the total timeout income.
+3. **Gate the `speed` term on obstacles**: today it pays whenever `align > 0.8`; require `min_lidar > 0.8` as well, so "full
+   speed next to an obstacle" is no longer profitable.
+4. **Options 2+3 can be pre-estimated on the same data**: run 200 monitored episodes after the change and look at the share of
+   steps with `clear < 0.2` and the pre-impact `ttc` distribution before committing to long training (avoiding another
+   "validation looks great, holdout is a wash").
 
-监控产物：`results/behavior_monitor_5.json` / `results/behavior_monitor_5_alt.json`（逐回合摘要）、
-`figures/03_behavior_delivered.png` / `figures/04_behavior_corner_obs.png`（四联图）、`src/diagnostics/monitor_behavior.py`（可复跑）。
+Monitoring artefacts: `results/behavior_monitor_5.json` / `results/behavior_monitor_5_alt.json` (per-episode summaries),
+`figures/03_behavior_delivered.png` / `figures/04_behavior_corner_obs.png` (four-panel figures),
+`src/diagnostics/monitor_behavior.py` (re-runnable).
 
 ---
 
-## 12. 按 §11 的诊断动手：TTC 奖励 + 权重重配（第三/四次负面结果）
+## 12. Acting on section 11: TTC reward + re-weighting (the third/fourth negative result)
 
-### 12.1 改了什么（`src/reward_v3.py`，`src/training/ttc_reward_train.py`）
+### 12.1 What changed (`src/reward_v3.py`, `src/training/ttc_reward_train.py`)
 
-| 项 | 旧 | 新 | 理由（来自 §11 的数据） |
+| Term | Old | New | Reason (from section 11's data) |
 |---|---|---|---|
-| progress（闭距） | 40 | 60 | 唯一与"逼近"直接相关的项，旧值只有 0.53/步 |
-| align（朝向） | 5 | **1.0** | 旧值 3.4/步 主导，且距离不变也能拿满 |
-| speed | 2.5 | 1.5 | 不再让"贴障碍全速"赚钱 |
-| speed 门控 | align>0.8 | align>0.8 **且 min_lidar>0.8** | 见下方的配置错误 |
-| **ttc（新）** | — | **8.0 / 0.6 s** | `ttc = clear / max(0.1, −dclear/dt)`，提前 0.6 s 收费 |
-| turn（转向罚） | 1.0 | **0.1** | 旧值是最大负项，与绕障直接冲突 |
-| collision | 700 | **2500** | 从"1.9 s 收入"提到"约 1 个回合收入" |
-| success | 3000 / 2.0 | **6000 / 3.0** | 让捕获 ≫ 超时收入 |
+| progress (closing) | 40 | 60 | the only term directly about approaching; the old value paid just 0.53 per step |
+| align (heading) | 5 | **1.0** | the old value paid 3.4 per step and dominated, even with unchanged distance |
+| speed | 2.5 | 1.5 | stop paying for "full speed next to an obstacle" |
+| speed gate | align>0.8 | align>0.8 **and** min_lidar>0.8 | see the configuration error below |
+| **ttc (new)** | - | **8.0 / 0.6 s** | `ttc = clear / max(0.1, -dclear/dt)`, charging 0.6 s ahead |
+| turn (steering penalty) | 1.0 | **0.1** | the old value was the largest negative term, in direct conflict with detouring |
+| collision | 700 | **2500** | from "1.9 s of income" to "about one episode of income" |
+| success | 3000 / 2.0 | **6000 / 3.0** | make capture pay far more than timeout income |
 
-只改奖励：观测、动作、物理、1200 步预算、初始权重全部沿用交付模型。300 k 步续训（lr 5e-5，seed 42）。
+Reward only: observation, actions, physics, the 1200-step budget and the initial weights all come from the delivered model.
+300 k fine-tuning steps (lr 5e-5, seed 42).
 
-### 12.2 效果：没有被审计指标认可
+### 12.2 Effect: not endorsed by the audited metric
 
-验证集（131000+，n=150）：起始 73.3% → 60 k 75.3% → 300 k 76.0%（碰撞 20.7%→22.7%、超时 6.0%→1.3%）。
+Validation set (131000+, n=150): start 73.3% -> 60 k 75.3% -> 300 k 76.0% (collision 20.7% -> 22.7%, timeout 6.0% -> 1.3%).
 
-独立留出（270000+ 去相关，n=250，同一批回合）：
+Independent holdout (270000+ decorrelated, n=250, same episodes):
 
-| 模型 | 成功率 | 碰撞 | 超时 | 捕获时间 |
+| Model | Success | Collision | Timeout | Capture time |
 |---|---|---|---|---|
-| 交付模型（原+1200 预算） | **71.6%** | 25.2% | 3.2% | 4.58 s |
+| delivered model (original + 1200 budget) | **71.6%** | 25.2% | 3.2% | 4.58 s |
 | v3 60 k | 68.8% | 27.6% | 3.6% | 4.42 s |
 | **v3 300 k** | 70.4% | **28.0%** | 1.6% | 4.27 s |
 
-**碰撞没有降，反而涨了 2.8 pt；超时降了一半。** 也就是说策略变得更"敢冲"，不是更"会绕"。
+**Collisions did not fall, they rose by 2.8 pt; timeouts halved.** The policy became more willing to charge, not better at
+going around.
 
-### 12.3 关键发现：300 k 步的续训根本推不动行为
+### 12.3 Key finding: 300 k fine-tuning steps cannot move behaviour at all
 
-同一批监控回合（seeds 260000+，n=200）对比交付模型与 v3-300k：
+Same monitored episodes (seeds 260000+, n=200), delivered model versus v3-300k:
 
-| 指标 | 交付(legacy) | v3-300k |
+| Metric | Delivered (legacy) | v3-300k |
 |---|---|---|
-| 刹车步占比（成功回合） | 11.8% | **11.4%** |
-| 平均车速 | 3.81 | **3.82** |
-| 撞前 5 步角隙 / \|ω\| / 车速 / 雷达 | 0.010 / 1.95 / 4.16 / 0.060 | **0.001 / 1.98 / 4.22 / 0.057** |
-| 每步净回报（成功 / 碰撞 / 超时） | +17.35 / −24.61 / **+2.84** | +25.25 / −80.91 / **−0.32** |
-| align 每步（成功） | 3.44 | **0.68** |
-| turn 每步（成功） | −0.99 | **−0.10** |
+| Braking share of steps (successful episodes) | 11.8% | **11.4%** |
+| Mean speed | 3.81 | **3.82** |
+| Pre-impact 5-step clearance / \|omega\| / speed / lidar | 0.010 / 1.95 / 4.16 / 0.060 | **0.001 / 1.98 / 4.22 / 0.057** |
+| Net return per step (success / collision / timeout) | +17.35 / -24.61 / **+2.84** | +25.25 / -80.91 / **-0.32** |
+| align per step (success) | 3.44 | **0.68** |
+| turn per step (success) | -0.99 | **-0.10** |
 
-奖励方向确实被改对了（超时从"整回合 +3400"变成"负收益"，align 与 turn 的量级按设计下降），
-**但行为分布一点没动**：车速、刹车比例、撞前状态全部在噪声内。
+The reward direction was indeed corrected (a timeout went from "+3400 per episode" to "negative return", and align and turn
+shrank as designed), **yet the behaviour distribution did not move at all**: speed, braking share and pre-impact state are all
+inside the noise.
 
-而且这里还暴露了一个我自己造成的配置错误，反而成了最有说服力的证据：
-`speed_lidar_gate=0.8 m` 太严，在 16 个障碍物的场地里 `min_lidar>0.8` 极少成立 →
-**`speed` 项的实际每步贡献变成 0.00，等于把速度奖励整个删掉了**。
-即便这样，平均车速还是 3.82 m/s（vs 3.81）——**策略的速度来自它的先验，不来自这一轮的奖励**。
+And this round also exposed a configuration mistake of my own that turned out to be the most persuasive evidence:
+`speed_lidar_gate=0.8 m` is too strict - in a field with 16 obstacles `min_lidar > 0.8` almost never holds ->
+**the `speed` term's effective per-step contribution became 0.00, i.e. the speed reward was deleted entirely**.
+Even so, mean speed stayed at 3.82 m/s (vs 3.81) - **the policy's speed comes from its prior, not from this round's reward**.
 
-结论必须写得直白：**这一轮不能证明 v3 奖励好或不好，只能证明"从交付模型出发、300 k 步、lr 5e-5"这个续训预算推不动行为。**
-之前几轮（角点奖励、角点观测、权重重配）都卡在同一个混淆上：每次都只是同一个策略的轻微扰动。
+The conclusion must be stated plainly: **this round cannot show whether the v3 reward is good or bad; it only shows that
+"starting from the delivered model, 300 k steps at lr 5e-5" cannot move behaviour.** All previous rounds (corner reward,
+corner observation, re-weighting) were stuck on the same confound: each was merely a slight perturbation of the same policy.
 
-### 12.4 决定性旁证：给策略"提前刹车"的能力也救不了
+### 12.4 Decisive side evidence: giving the policy "early braking" does not help either
 
-`src/diagnostics/probe_brake_rule.py`（**仅诊断，不入交付**）：保留网络的转向，只把油门按"最近雷达 < 阈值就按比例收油"覆盖。
+`src/diagnostics/probe_brake_rule.py` (**diagnostic only, never shipped**): keep the network's steering, but override the
+throttle with "cut proportionally when the nearest lidar ray is below a threshold".
 
-| 规则 | 成功率 | 碰撞 | 超时 | 捕获时间 |
+| Rule | Success | Collision | Timeout | Capture time |
 |---|---|---|---|---|
-| 不动（基线） | **69.2%** | **27.2%** | 3.6% | 4.14 s |
-| 雷达 < 0.40 m 时按比例收油 | 44.0% | **27.2%** | **28.8%** | 7.34 s |
+| none (baseline) | **69.2%** | **27.2%** | 3.6% | 4.14 s |
+| proportional throttle cut when lidar < 0.40 m | 44.0% | **27.2%** | **28.8%** | 7.34 s |
 
-（网格跑到第一行就有答案了，其余档位为避免再等 30 分钟被提前停掉。）
+(The grid already gave its answer on the first row, so the remaining settings were stopped early to avoid another 30 minutes.)
 
-**碰撞率一模一样（27.2% → 27.2%），成功率掉 25 pt。** 原因和 §8.4/§11.3 完全一致：
-撞的是**车角/车侧扫到的障碍角点**，而 16 根射线都从车心发出、不覆盖那个方向 →
-"看见才刹车"永远慢一步，收油只是把成功换成超时。**这条负面结果排除了"只是开太快"的解释。**
+**The collision rate is identical (27.2% -> 27.2%) while success drops 25 pt.** The reason is exactly 8.4 / 11.3: the impact is
+on **obstacle corners swept by the car's corner or flank**, and all 16 rays leave from the car centre and do not cover that
+direction -> "brake only once you see it" is always one step late, and cutting throttle merely trades success for timeouts.
+**This negative result rules out the "it is just driving too fast" explanation.**
 
-### 12.5 现在能确定的三件事
+### 12.5 Three things that are now certain
 
-1. **奖励不是当前的瓶颈**（至少不是唯一瓶颈）：四种奖励配置（原版、角点奖励、课程 v2、v3+TTC）在留出集上
-   全部落在 70–73%，碰撞 25–28%。
-2. **"慢一点"这条路的收益是负的**：任何基于中心雷达的减速都只增加超时（12.4）。
-3. **真正的瓶颈是感知覆盖 + 转向饱和**：|ω| 已经打满（0.99），5 m/s 下最小半径 1.67 m；
-   而角点在观测里不可见。要动就动这两处，而不是继续加奖励项。
+1. **Reward is not the current bottleneck** (at least not the only one): four reward configurations (original, corner reward,
+   curriculum v2, v3+TTC) all land at 70-73% on holdouts, with collisions at 25-28%.
+2. **"Go slower" is a losing path**: any deceleration based on the centre lidar only adds timeouts (12.4).
+3. **The real bottleneck is perceptual coverage plus steering saturation**: |omega| is already maxed (0.99) and the minimum
+   radius at 5 m/s is 1.67 m, while the corner is invisible in the observation. Change those two, not the reward terms.
 
-### 12.6 建议的下一步（二选一，都需要重训）
+### 12.6 Suggested next steps (either one, both need retraining)
 
-* **A. 给观测加"扫掠角点的 TTC"而不是"间隙"**：4 个车角各算一条沿速度方向的预测接触时间，
-  取最小 1–2 维加入观测（33 → 35）。第 9 节的教训是"给间隙没用（权重只学到 1%）"，
-  原因很可能是间隙本身不带"正在逼近"的信息；TTC 直接把"还有多少秒"编码进去。
-* **B. 缩小红车碰撞几何**（1.0×0.6 盒子 → 0.9×0.5 或内切圆）：把"擦角"从致命变成轻微，
-  这是唯一不需要策略学会新技能的改动，但要重新定义任务物理。
+* **A. Put the swept-corner TTC - not the clearance - into the observation**: compute one predicted contact time per car corner
+  along the velocity direction, take the smallest 1-2 dims (33 -> 35). Section 9's lesson is "clearance was useless (only 1%
+  weight)"; the likely reason is that clearance carries no "closing" information, whereas TTC encodes "how many seconds are
+  left" directly.
+* **B. Shrink the pursuer's collision geometry** (1.0x0.6 box -> 0.9x0.5 or an inscribed circle): turn "clipping a corner" from
+  fatal into minor. It is the only change that requires no new skill from the policy, but it redefines the task physics.
 
-两条都不再是"调奖励"，都需要 ~1–3 M 步、40–90 分钟的训练预算。本轮不擅自继续。
+Neither is "tuning the reward" any more, and both need a 1-3 M step, 40-90 minute training budget. This round does not continue
+without approval.
 
-产物：`src/reward_v3.py`、`src/training/ttc_reward_train.py`、`src/diagnostics/probe_brake_rule.py`、`models/reward_v3/speed_5.00/`（含每 60 k 一个 checkpoint）、
-`results/v3_paired_5.json`、`results/behavior_monitor_v3.json` + `figures/05_behavior_reward_v3.png`、`results/brake_rule_probe.json`。
+Artefacts: `src/reward_v3.py`, `src/training/ttc_reward_train.py`, `src/diagnostics/probe_brake_rule.py`,
+`models/reward_v3/speed_5.00/` (one checkpoint every 60 k), `results/v3_paired_5.json`,
+`results/behavior_monitor_v3.json` + `figures/05_behavior_reward_v3.png`, `results/brake_rule_probe.json`.
 
 ---
 
-## 13. 选项 A：把「角点 TTC」放进观测，重训 1.2 M 步
+## 13. Option A: corner TTC in the observation, retrained for 1.2 M steps
 
-### 13.1 实现（`src/training/ttc_obs_train.py` + `SpeedCurriculumEnv(corner_ttc_obs=True)`）
+### 13.1 Implementation (`src/training/ttc_obs_train.py` + `SpeedCurriculumEnv(corner_ttc_obs=True)`)
 
-观测 33 → 37 维，新增 4 列是**每个车角的预测接触时间**，不再是静态间隙：
+The observation grows from 33 to 37 dims, and the 4 new columns are the **predicted contact time per car corner**, no longer a
+static clearance:
 
 ```
-obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = 前左, 前右, 后左, 后右
+obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = front-left, front-right, rear-left, rear-right
 ```
-`c_i` 是车角到最近障碍/墙的距离，`dc_i/dt` 用 1 步差分 + EMA(0.6/0.4) 平滑；`dc_i/dt ≥ 0`（在远离）时取 2 s 上限。
 
-其余全部冻结以隔离变量：**同一份交付权重**、`LEGACY` 奖励（不加角点项）、1200 步预算、蓝车 5.0 m/s、16 并行环境、seed 42。
-加宽输入层时新列零初始化，实测 step 0 `max|dAction| = 0.00e+00`、`max|dValue| = 0.00e+00`（bit-identical）。
+`c_i` is the distance from corner i to the nearest obstacle/wall, `dc_i/dt` is a 1-step difference smoothed by an EMA
+(0.6/0.4); when `dc_i/dt >= 0` (moving away) it is capped at 2 s.
 
-训练 1.2 M 步（lr 7e-5 恒定，每 100 k 存 checkpoint，每 200 k 验证 120 回合）。
+Everything else is frozen to isolate the variable: **the same delivered weights**, the `LEGACY` reward (no corner terms), the
+1200-step budget, evader 5.0 m/s, 16 parallel envs, seed 42. The widened layer's new columns start at zero; measured at step 0:
+`max|dAction| = 0.00e+00`, `max|dValue| = 0.00e+00` (bit-identical).
 
-### 13.2 训练曲线（验证集 132000+，n=120）
+Trained for 1.2 M steps (lr 7e-5 constant, checkpoint every 100 k, validation on 120 episodes every 200 k).
 
-| 步数 | 成功率 | 碰撞 | 超时 |
+### 13.2 Training curve (validation 132000+, n=120)
+
+| Steps | Success | Collision | Timeout |
 |---|---|---|---|
-| 0（交付模型） | 74.2% | 25.0% | 0.8% |
+| 0 (delivered model) | 74.2% | 25.0% | 0.8% |
 | 200 k | 69.2% | 27.5% | 3.3% |
 | **400 k** | **75.8%** | **20.0%** | 4.2% |
 | 600 k | 74.2% | 24.2% | 1.7% |
@@ -698,146 +803,160 @@ obs[33+i] = clip(ttc_i, 0, 2) / 2      ttc_i = c_i / max(0.1, -dc_i/dt)     i = 
 | 1.0 M | 68.3% | 30.0% | 1.7% |
 | 1.2 M | 70.8% | 27.5% | 1.7% |
 
-**曲线上下摆动 ±5 pt，验证集仍然选不出模型**（400 k 最好，1.2 M 反而低），和前面几轮一样：
-验证集 n=120 的噪声比任何真实差异都大。判定必须用留出集。
+**The curve swings by +/-5 pt, so the validation set still cannot select a model** (400 k is best, 1.2 M is worse) - the same as
+every previous round: n=120 validation noise exceeds any real difference. Judgement must use holdouts.
 
-### 13.3 两个独立留出集（1200 步、蓝车 5.0 m/s、n=250/组）
+### 13.3 Two independent holdouts (1200 steps, evader 5.0 m/s, n=250 per set)
 
-| 模型 | 290000+ | 300000+ | 均值 | 碰撞(290k/300k) | 捕获时间 |
+| Model | 290000+ | 300000+ | Mean | Collision (290k/300k) | Capture time |
 |---|---|---|---|---|---|
-| 交付模型（33 维） | 73.6% | 72.0% | **72.8%** | 22.4% / 24.0% | 4.15 s |
-| TTC 观测 400 k | 74.8% | — | — | 22.4% | 3.97 s |
-| TTC 观测 1.2 M | **75.6%** | **74.0%** | **74.8%** | 21.6% / 22.0% | 4.04 s |
+| delivered model (33 dim) | 73.6% | 72.0% | **72.8%** | 22.4% / 24.0% | 4.15 s |
+| TTC obs 400 k | 74.8% | - | - | 22.4% | 3.97 s |
+| TTC obs 1.2 M | **75.6%** | **74.0%** | **74.8%** | 21.6% / 22.0% | 4.04 s |
 
-配对 McNemar：1.2 M vs 交付 —— 290k 集 +25/−20（+2.0 pt，p=0.55）、300k 集 +23/−18（+2.0 pt，p=0.53）、
-**合并 500 回合 +48/−38（+2.0 pt，p=0.33）**。
+Paired McNemar: 1.2 M vs delivered - 290k set +25/-20 (+2.0 pt, p=0.55), 300k set +23/-18 (+2.0 pt, p=0.53),
+**pooled 500 episodes +48/-38 (+2.0 pt, p=0.33)**.
 
-**两组独立集都恰好 +2.0 pt、碰撞都低 0.8–2.0 pt、捕获都稍快**——方向一致，但**没有统计显著性**。
+**Both independent sets give exactly +2.0 pt, collisions 0.8-2.0 pt lower, capture slightly faster** - directionally
+consistent, but **not statistically significant**.
 
-### 13.4 为什么只能算"疑似小胜"：新特征仍然几乎没被用上
+### 13.4 Why this is only a "suspected small win": the new features are still barely used
 
-| checkpoint | 策略网新 4 列权重范数 | 原有 33 列 | 价值网新 4 列 |
+| Checkpoint | Policy-net new-4-column norm | Original 33 columns | Value-net new 4 |
 |---|---|---|---|
 | 400 k | 0.164 | 15.40 | 0.329 |
 | 600 k | 0.204 | 15.40 | 0.391 |
 | 1.2 M | **0.256** | 15.42 | 0.484 |
 
-和 §9 的"间隙版"（0.076 / 0.14）相比只高了一点点，仍只占原权重的 **1.7%**。行为也基本没动
-（同批 200 回合监控）：
+Compared with the clearance version in section 9 (0.076 / 0.14) this is only slightly higher, still **1.7%** of the original
+weight. Behaviour barely moved either (same 200 monitored episodes):
 
-| 指标 | 交付模型 | TTC 观测 1.2 M |
+| Metric | Delivered model | TTC obs 1.2 M |
 |---|---|---|
-| 成功回合刹车占比 | 11.8% | 10.2% |
-| 平均车速 | 3.81 | 3.82 |
-| 撞前 5 步 角隙 / ω / 车速 / 雷达 | 0.010 / 1.95 / 4.16 / 0.060 | 0.002 / **1.77** / **3.95** / 0.059 |
-| 碰撞回合刹车占比 | 27.5% | **22.6%** |
+| Braking share, successful episodes | 11.8% | 10.2% |
+| Mean speed | 3.81 | 3.82 |
+| Pre-impact 5 steps: clearance / omega / speed / lidar | 0.010 / 1.95 / 4.16 / 0.060 | 0.002 / **1.77** / **3.95** / 0.059 |
+| Braking share, collision episodes | 27.5% | **22.6%** |
 
-唯一可见的变化是撞前更慢一点（4.16 → 3.95 m/s）、角速度更小（1.95 → 1.77），碰撞回合里刹车的比例
-从 27.5% 降到 22.6% —— 与 "−2 pt 碰撞" 的方向一致，但幅度全在噪声内。
+The only visible change is arriving slightly slower (4.16 -> 3.95 m/s) with less yaw rate (1.95 -> 1.77), and braking in 22.6%
+of collision episode steps instead of 27.5% - consistent with "-2 pt collisions", but all inside the noise.
 
-### 13.5 这一轮的实现缺陷（据实说明）
+### 13.5 Implementation flaws of this round (stated honestly)
 
-我的 TTC 估计量本身很脏：**1 步差分（100 Hz）+ EMA**，而且"最近障碍"会在两个障碍之间跳变，
-使 `dc/dt` 出现尖峰。更干净的做法是沿速度方向做几何投影（把速度矢量投到"车角→障碍角点"的方向上），
-或者用 5 步线性拟合代替 1 步差分。这很可能就是新列学不起来的直接原因 —— 不是"预测信息没用"，
-而是"我给的预测信号太吵"。
+My TTC estimator is itself dirty: **a 1-step difference (100 Hz) plus an EMA**, and the "nearest obstacle" jumps between two
+obstacles, which makes `dc/dt` spike. A cleaner route is a geometric projection along the velocity direction (project the
+velocity vector onto the "car corner -> obstacle corner" direction), or a 5-step linear fit instead of a 1-step difference.
+That is very likely the direct reason the new columns never learn - not "prediction information is useless" but "the prediction
+signal I supplied is too noisy".
 
-### 13.6 交付结论（保持既有规则）
+### 13.6 Delivery conclusion (existing rules kept)
 
-* **主交付不变**：`models/final_delivery/budget1200/`（原权重 + 1200 步预算）。
-* **新增备选**：`models/final_delivery/alt_corner_ttc/`（37 维 TTC 观测，1.2 M 步）——
-  两个独立留出集都 +2.0 pt、碰撞略低，但合并 p=0.33，**属于"疑似小胜"，不能按"确定更好"来替换**。
-* 用它的前提：调用方必须提供 37 维观测（33 + 4 个车角 TTC），且蓝车速度不是 5.0 时要重心 obs[30]。
+* **Main delivery unchanged**: `models/final_delivery/budget1200/` (original weights + 1200-step budget).
+* **New alternative**: `models/final_delivery/alt_corner_ttc/` (37-dim TTC observation, 1.2 M steps) - +2.0 pt on both
+  independent holdouts with slightly fewer collisions, but pooled p=0.33, so it is a **"suspected small win" and cannot replace
+  the main delivery as "confirmed better"**.
+* Preconditions for using it: the caller must supply 37-dim observations (33 + 4 corner TTCs), and must re-centre `obs[30]` when
+  the evader speed is not 5.0.
 
-### 13.7 如果还要继续，下一步该做什么
+### 13.7 If work continues, what to do next
 
-1. **把 TTC 换成几何投影版**（速度矢量投影 + 5 步拟合），重跑同样的 1.2 M —— 这是本轮唯一还没试的、
-   且与本轮负面结果直接相关的改动。
-2. 或者走选项 B（缩小碰撞几何），它不依赖策略学会新技能。
-3. 两者都要求至少 1 M 步；本轮的 1.2 M 训练耗时 35 分钟，成本可接受。
+1. **Replace the TTC with a geometric-projection version** (velocity-vector projection + 5-step fit) and re-run the same 1.2 M -
+   the only change this round did not try and the one most directly implicated by its negative result.
+2. Or take option B (shrink the collision geometry), which does not depend on the policy learning a new skill.
+3. Both require at least 1 M steps; this round's 1.2 M took 35 minutes, which is an acceptable cost.
 
-产物：`src/training/ttc_obs_train.py`、`results/corner_ttc_obs_5.00.json`（完整曲线）、`models/corner_ttc_obs/`（13 个 checkpoint）、
-`results/ttcobs_paired_5.json`、`results/ttcobs_paired_5_seed300k.json`、`results/behavior_monitor_ttcobs.json` + `figures/06_behavior_ttc_obs.png`、
-`models/final_delivery/alt_corner_ttc/`。
+Artefacts: `src/training/ttc_obs_train.py`, `results/corner_ttc_obs_5.00.json` (full curve), `models/corner_ttc_obs/`
+(13 checkpoints), `results/ttcobs_paired_5.json`, `results/ttcobs_paired_5_seed300k.json`,
+`results/behavior_monitor_ttcobs.json` + `figures/06_behavior_ttc_obs.png`, `models/final_delivery/alt_corner_ttc/`.
 
 ---
 
-## 14. 收口：复现性验证、统计汇总、仓库整理
+## 14. Wrap-up: reproducibility, statistics, repository tidy-up
 
-### 14.1 复现性（四项检查，全部通过）
+### 14.1 Reproducibility (four checks, all passing)
 
-`src/tools/verify_repro.py` → `results/repro_manifest.json`
+`src/tools/verify_repro.py` -> `results/repro_manifest.json`
 
-| 检查 | 做法 | 结果 |
+| Check | Method | Result |
 |---|---|---|
-| 环境确定性 | 同 seed + 同动作序列走 300 步，对 qpos/qvel/接触数取哈希 | `86f97bfcfce0b4fb…`，两次完全一致 |
-| 评测确定性 | 重跑 60 个 episode，与存档 `results/ttcobs_paired_5.json` **逐回合**比对（种子/长度/成败） | 0 处不一致；SR 0.750 = 存档 0.750 |
-| 训练确定性 | 同 seed 跑两次 20 k 步 → 策略权重哈希；另跑一次换 seed | 同 seed 一致 `8f0b01a98adc6eb9…`；换 seed 不同 |
-| 产物清单 | 10 个交付文件 sha256 | 记录在 manifest |
+| Environment determinism | same seed + same action sequence for 300 steps, hash qpos/qvel/contact count | `86f97bfcfce0b4fb...`, identical twice |
+| Evaluation determinism | replay 60 episodes and compare **episode by episode** with the archive `results/ttcobs_paired_5.json` (seed/length/outcome) | 0 mismatches; SR 0.750 = archived 0.750 |
+| Training determinism | same seed twice for 20 k steps -> policy weight hash; plus one run with a different seed | same seed identical `8f0b01a98adc6eb9...`; different seed differs |
+| Artefact manifest | sha256 of 10 delivered files | recorded in the manifest |
 
-固定项：`--seed 42`、`OMP_NUM_THREADS=1`、`torch.set_num_threads(1)`、`DummyVecEnv`、`use_deterministic_algorithms(True)`。
-注意 `torch.use_deterministic_algorithms` 只能保证算子可复现，跨机器的浮点差异仍可能存在；
-本文所有"复现"均指**同一台机器、同一依赖版本**下的复现。
+Fixed settings: `--seed 42`, `OMP_NUM_THREADS=1`, `torch.set_num_threads(1)`, `DummyVecEnv`, `use_deterministic_algorithms(True)`.
+Note that `torch.use_deterministic_algorithms` only guarantees reproducible operators; cross-machine float differences can still
+occur. Every "reproducible" claim here means **same machine, same dependency versions**.
 
-### 14.2 最终统计（`results/final_stats.json`，每项带 provenance）
+### 14.2 Final statistics (`results/final_stats.json`, every entry carries provenance)
 
-* 交付模型各蓝车速度（seeds 310000+，n=200/点）：1.5 → 73.5%、2.5 → 72.5%、3.8 → 71.5%、5.0 → **66.0%**；
-  碰撞 25.0/25.0/26.0/33.5%；平均捕获 2.99/3.38/3.93/4.10 s。
-* 5.0 m/s 两组独立留出集：交付 73.6% / 72.0%（均值 72.8%），TTC 观测备选 75.6% / 74.0%（均值 74.8%），
-  合并 500 回合配对 McNemar +48/−38，**p=0.33**。
-* 800→1200 受控对照（同权重同回合）：原模型 66.8 → 68.8%（时间特征 ÷800）/ 66.4%（÷1200）；
-  角点观测 67.6 → 70.8% / 71.6%。
-* 九模型横评（800 步时代）：`best_model4` 79.6%，`best_model8` 74.0%，其余 76.4–78.4%。
+* Delivered model across evader speeds (seeds 310000+, n=200 per point): 1.5 -> 73.5%, 2.5 -> 72.5%, 3.8 -> 71.5%,
+  5.0 -> **66.0%**; collisions 25.0/25.0/26.0/33.5%; mean capture 2.99/3.38/3.93/4.10 s.
+* 5.0 m/s, two independent holdouts: delivered 73.6% / 72.0% (mean 72.8%), TTC-observation alternative 75.6% / 74.0%
+  (mean 74.8%), pooled 500 episodes paired McNemar +48/-38, **p=0.33**.
+* 800 -> 1200 controlled comparison (same weights, same episodes): original 66.8 -> 68.8% (time feature divided by 800) /
+  66.4% (divided by 1200); corner observation 67.6 -> 70.8% / 71.6%.
+* Nine-model benchmark (800-step era): `best_model4` 79.6%, `best_model8` 74.0%, the rest 76.4-78.4%.
 
-**必须一起读的口径提醒**：单组种子的方差约 ±6 pt（见 §8.5、§9.3、§13.3 的排序翻转），
-所以"某个模型高 2 pt"不构成结论；本文所有替换决策都要求**两组独立留出集方向一致 + 配对检验**。
+**Protocol reminder that must be read together**: the variance of a single seed set is about +/-6 pt (see the ranking flips in
+8.5, 9.3, 13.3), so "model X is 2 pt higher" is not a conclusion; every replacement decision here requires **two independent
+holdouts agreeing in direction plus a paired test**.
 
-### 14.3 仓库整理
+### 14.3 Repository tidy-up
 
-**第一遍（Github 化）**
+**First pass (GitHub-ifying)**
 
-* 报告从 `REPORT_speedup.md` 移到 `docs/REPORT.md`；所有图片引用改为 `figures/NN_*.png`。
-* 新增 `README.md`、`LICENSE`（MIT）、`requirements.txt`（锁定版本）、`.gitignore`。
-* 评测 spec 收敛到 `configs/`（`final_eval_spec.json` = 交付 + 备选，`legacy_eval_spec.json` = 历次候选）。
-* 删除临时 `res_*.log` / `results_*.log`（数据都在 `results/*.json`）、一次性 `spec_*.json` / `candidates_*.json`、
-  `__pycache__`、以及 §9 那个第一层被冻结的无效 checkpoint 目录 `models/corner_obs/`。
+* The report moved from `REPORT_speedup.md` to `docs/REPORT.md`; all figure references became `figures/NN_*.png`.
+* Added `README.md`, `LICENSE` (MIT), `requirements.txt` (pinned versions), `.gitignore`.
+* Evaluation specs consolidated into `configs/` (`final_eval_spec.json` = delivery + alternative,
+  `legacy_eval_spec.json` = historical candidates).
+* Deleted temporary `res_*.log` / `results_*.log` (the data lives in `results/*.json`), one-off `spec_*.json` /
+  `candidates_*.json`, `__pycache__`, and the invalid checkpoint directory `models/corner_obs/` from section 9's frozen-first-layer
+  run.
 
-**第二遍（代码分仓，45 个根目录脚本 → 0）**
+**Second pass (code split, 45 root-level scripts -> 0)**
 
-| 去向 | 内容 | 理由 |
+| Destination | Content | Reason |
 |---|---|---|
-| `src/`（导入根） | `rl_boot` / `train_gemini` / `curriculum_speed_train` / `reward_v3` | 被所有脚本 import 的共享模块 |
-| `src/training/` | 7 个训练脚本（budget1200 / corner_aware / expand_obs / ttc_reward / ttc_obs / continue_level / polish_safety） | 会写 `models/` |
-| `src/evaluation/` | 5 个评测脚本（paired_eval / speed_curve_1200 / compare_models / eval_lib / final_benchmark） | 只读模型、写 `results/` |
-| `src/diagnostics/` | 4 个诊断脚本（monitor_behavior / diag_collisions / probe_budget / probe_brake_rule） | §8–§12 的取证工具 |
-| `src/visualization/` | 4 个出图脚本 | 只写 `figures/` |
-| `src/tools/` | `verify_repro` / `finalize_curriculum` | 复现性与打包 |
-| `archive/legacy_pipeline/` | 18 个 3 月版独立脚本（`RL_train`、`corner_penalty_train`、`viewer`、`video`、`record` …）+ 2 张旧结果图 | 与现流程完全无关、互不 import；**保留**，随时可删 |
-| `archive/superseded/` | `corner_obs_train.py`（从零重训失败，§9.1）、`eval_speed_curve.py`（800 步口径，被 `speed_curve_1200.py` 取代） | 只作为负面结果留档 |
+| `src/` (import root) | `rl_boot` / `train_gemini` / `curriculum_speed_train` / `reward_v3` | shared modules imported by every script |
+| `src/training/` | 7 training scripts (budget1200 / corner_aware / expand_obs / ttc_reward / ttc_obs / continue_level / polish_safety) | they write `models/` |
+| `src/evaluation/` | 5 evaluation scripts (paired_eval / speed_curve_1200 / compare_models / eval_lib / final_benchmark) | read models, write `results/` |
+| `src/diagnostics/` | 4 diagnostic scripts (monitor_behavior / diag_collisions / probe_budget / probe_brake_rule) | the evidence tools of sections 8-12 |
+| `src/visualization/` | 4 plotting scripts | write `figures/` only |
+| `src/tools/` | `verify_repro` / `finalize_curriculum` | reproducibility and packaging |
+| `archive/legacy_pipeline/` | 18 March-era standalone scripts (`RL_train`, `corner_penalty_train`, `viewer`, `video`, `record` ...) + 2 old result figures | completely unrelated to the current pipeline, no cross-imports; **kept**, deletable at any time |
+| `archive/superseded/` | `corner_obs_train.py` (failed from-scratch retrain, 9.1), `eval_speed_curve.py` (800-step protocol, replaced by `speed_curve_1200.py`) | archived as negative results only |
 
-重构要点：
+Refactoring points:
 
-1. **文件名一个都没改**，所以本报告里所有正文引用（`§5`–`§13` 的脚本名）仍然对得上，只是路径前缀变了。
-2. 每个脚本开头插入 6 行 `repo path bootstrap`：把 `src/` 与 5 个子目录插到 `sys.path`，
-   因此 `python src/evaluation/paired_eval.py ...` 在任意 cwd 都能跑，脚本之间的 `import curriculum_speed_train`
-   也无须改名。输出路径仍相对 cwd，**命令一律在仓库根目录执行**。
-3. 顺带修掉两处结构脏点：`reward_v3.py` 原先 `from corner_aware_train import LEGACY`（core 反向依赖 training），
-   现在 `LEGACY` / `ORIGINAL` / `V3` 三张表都归 `reward_v3.py`，`corner_aware_train` 反过来 import 它；
-   `train_gemini.py` 补上 `import rl_boot`，现在可以单独 import。
-4. 删除：`results/` 里与 `figures/` 逐字节相同的 8 张图 + 2 张 800 步时代的孤立轨迹图、空目录 `videos/`。
+1. **No file was renamed**, so every textual reference in this report (script names in 5-13) still resolves; only the path
+   prefix changed.
+2. A 6-line `repo path bootstrap` was inserted at the head of every script: it inserts `src/` and the 5 subdirectories into
+   `sys.path`, so `python src/evaluation/paired_eval.py ...` works from any cwd and cross-script
+   `import curriculum_speed_train` needs no rename. Output paths stay cwd-relative, so **always run commands from the
+   repository root**.
+3. Two structural warts fixed on the way: `reward_v3.py` used to do `from corner_aware_train import LEGACY` (core depending
+   backwards on training); now `LEGACY` / `ORIGINAL` / `V3` all live in `reward_v3.py` and `corner_aware_train` imports it
+   instead. `train_gemini.py` gained `import rl_boot` and can now be imported on its own.
+4. Deleted: 8 figures in `results/` byte-identical to copies in `figures/`, 2 orphan trajectory plots from the 800-step era, and
+   the empty `videos/` directory.
 
-**重构后回归验证**（全部通过，说明只是搬家、没有改行为）：
+**Post-refactor regression** (all passing, i.e. it was only a move, not a behaviour change):
 
-| 检查 | 结果 |
+| Check | Result |
 |---|---|
-| 26 个 `src/*.py` 全部 `--help` 可运行 | 通过（`compare_models` / `final_benchmark` 无 argparse，直接开跑，未测） |
-| `paired_eval.py` 实跑（spec + 8 回合） | 输出正常，两候选取值符合预期 |
-| `make_final_figures.py` 重跑 | `figures/09_final_summary.png` **md5 与重构前完全一致** |
-| `verify_repro.py` 四项检查 | 轨迹哈希 `86f97bfcfce0b4fb…`、评测 0 mismatch / SR 0.750、同 seed 训练哈希一致 —— 与重构前逐项相同 |
+| all 26 `src/*.py` respond to `--help` | pass (`compare_models` / `final_benchmark` have no argparse and start running immediately, untested) |
+| `paired_eval.py` actually run (spec + 8 episodes) | normal output, both candidates as expected |
+| `make_final_figures.py` re-run | `figures/09_final_summary.png` **md5 identical to pre-refactor** |
+| `verify_repro.py` four checks | trajectory hash `86f97bfcfce0b4fb...`, evaluation 0 mismatch / SR 0.750, same-seed training hash identical - item by item the same as before |
 
-### 14.4 一句话总结
+### 14.4 One-sentence summary
 
-**能用的一条**：回合预算 800→1200 步（+2.0 pt、超时 6.0%→0.8%，零训练成本）；
-**没能证明的四条**：速度课程、角点奖励、角点间隙观测、角点 TTC 观测 —— 都在噪声内或只有一维方向的一致性；
-**确定没用的一条**：任何基于中心雷达的"提前减速"（成功率 −25 pt，碰撞率 0 变化）。
-真正的瓶颈是**车角扫掠不在观测里 + 转向常年饱和**，这两处不改，继续调奖励或加同类特征都不会有量级变化。
+**The one thing that works**: episode budget 800 -> 1200 steps (+2.0 pt, timeouts 6.0% -> 0.8%, zero training cost);
+**four things not proven**: speed curriculum, corner reward, corner-clearance observation, corner-TTC observation - all inside
+the noise or agreeing in only one dimension;
+**the one thing that definitely does not work**: any "brake earlier" rule based on the centre lidar (-25 pt success, zero change
+in collision rate).
+The real bottleneck is **corner sweep missing from the observation + permanently saturated steering**; unless those two change,
+more reward tuning or more features of the same kind will not produce a change of magnitude.
+

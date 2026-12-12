@@ -226,7 +226,8 @@ multiprocess random streams), `use_deterministic_algorithms`. Aggregated metrics
 │   │   ├── plot_trajectory.py      # single-episode trajectory plot
 │   │   ├── make_final_figures.py   # figures/09 + results/final_stats.json
 │   │   ├── make_budget_chart.py    # figures/02
-│   │   └── make_summary_chart.py   # figures/08
+│   │   ├── make_summary_chart.py   # figures/08
+│   │   └── make_social_preview.py  # docs/social_preview.png (1280x640 repo card)
 │   └── tools/
 │       ├── verify_repro.py         # four reproducibility checks
 │       └── finalize_curriculum.py  # curriculum checkpoint aggregation
@@ -243,7 +244,8 @@ multiprocess random streams), `use_deterministic_algorithms`. Aggregated metrics
 ├── docs/
 │   ├── REPORT.md                   # full experiment report (all negative results and pitfalls)
 │   ├── HISTORY.md                  # project timeline: two curriculum generations / nine branches / two benchmarks
-│   └── SHOWCASE.md                 # repository intro / topics / showcase copy (paste-ready)
+│   ├── SHOWCASE.md                 # repository intro / topics / showcase copy (paste-ready)
+│   └── social_preview.png          # 1280x640 card for the GitHub "Social preview" setting
 └── models/
     ├── final_delivery/             # delivery: budget1200/ (main), alt_corner_ttc/ (alternative), final_* (800-step era)
     ├── best_stage_12*/             # original checkpoints of the early nine-model benchmark
