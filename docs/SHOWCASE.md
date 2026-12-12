@@ -1,30 +1,187 @@
-# 仓库展示文案（项目级，可直接粘贴）
+# 项目技术亮点（可粘贴到仓库页 / 简历 / 汇报）
 
-这份文案描述的是**整个项目**（从环境搭建、12 阶段课程、九条改造路线，到提速 3.3×、角点专项、
-行为诊断、可复现性），不是某一轮的工作。项目完整脉络见 [`HISTORY.md`](HISTORY.md)，
-每一轮的细节与负结果见 [`REPORT.md`](REPORT.md)。
+面向"这个项目到底设计了什么"的清单：环境怎么搭、奖励怎么建、课程怎么排、评测怎么做。
+完整脉络见 [`HISTORY.md`](HISTORY.md)，逐轮实验与负结果见 [`REPORT.md`](REPORT.md)。
 
-所有说法都能在仓库里找到出处，**没有夸大**。
+所有参数都取自仓库代码，出处标在每节末尾。
 
 ---
 
-## 1. Repository description（About 面板那一行，上限 350 字符）
-
-**中文（约 120 字）**
+## 1. 一句话定位
 
 ```
-MuJoCo 双车追逃的完整实验档案：PPO 追捕车经 12 阶段课程（0→16 个障碍、16.1M 步）训到基线，再提速到红车上限 5.0 m/s（3.3×）。九条改造路线、四轮角点专项、行为诊断与逐位可复现验证全部留档。
-```
-
-**English（约 300 字符）**
-
-```
-A full experiment archive for MuJoCo pursuit-evasion: a pure-PPO pursuer trained through a 12-stage curriculum (0->16 obstacles, 16.1M steps), then pushed to the pursuer's own 5.0 m/s ceiling (3.3x). Nine reward/scenario variants, four corner-collision attempts, behaviour diagnostics and bit-reproducible checks.
+MuJoCo 里的双车追逃：红车（PPO，纯策略、无教师）在 20×20 m、4–16 个随机障碍的场地里追蓝车（脚本逃逸），
+经 9→12 阶段课程（16.1 M 步）训到基线，再把蓝车提到红车的物理上限 5.0 m/s（3.3×）；
+九条奖励/场景改造路线与四轮角点专项全部留在库里，含行为诊断与逐位可复现验证。
 ```
 
 ---
 
-## 2. Topics（About 面板齿轮 → Topics，一行粘贴）
+## 2. 环境设计
+
+| 项 | 设定 | 为什么这样设计 |
+|---|---|---|
+| 场地 | 20×20 m 平面，四周围墙（stage ≥5 起启用） | 有界场地才有"被逼到墙角"的战术，否则目标可以直线逃跑 |
+| 障碍 | 4–16 个立方体（stage 决定数量），半宽 0.4–0.9 m，两两间距 ≥ 半径和 + 1.0 m，距场心 ≥ 4 m | 数量做课程主轴；间距约束保证"总有缝可过"，避免生成不可解场景 |
+| 车体 | 红/蓝各为 1.0×0.6×0.4 m 盒子，平面 3 自由度（x, y, θ） | 盒子 → 车角会扫掠，这是后期"蹭角点"问题的几何来源 |
+| **控制方式** | **运动学直给**：`v = a0 × 5 m/s`（瞬时），`ω = 0.5·ω + 0.5·(a1 × 3 rad/s)` | 把低层动力学剥离出去，让实验聚焦决策；代价是策略学成 bang-bang 后没有物理余量 |
+| 感知 | 16 线雷达，量程 10 m，22.5° 间隔，**从车心**随朝向旋转；另取 0/1/15 号射线合成"前向锥" | 维度低、够用；但车心射线看不见自己的车角 → 角点盲区 |
+| 观测（33 维） | 相对位置/速度 ×2、单位方向、朝向分量、双方速度、距离、**历史最近距离**、16 线雷达、目标速度、时间进度、角速度 | "历史最近距离"让策略知道自己有没有在进步；目标速度暴露课程级别 |
+| 步进 | `timestep = 0.01 s`（**100 Hz**），800 步 = 8 s；后段 1200 步 = 12 s | 100 Hz 下 5 m/s 每步 5 cm，刚好够雷达分辨率 |
+| 蓝车 | 脚本：沿"远离红车"方向 + 障碍 2 m 内斥力（×6）+ 出界 8 m 额外斥力（×10） | 便宜、不可预测，逼策略学预判而不是背路径；贴墙时会沿墙滑 |
+| 判定 | 距离 ≤ 1.0 m 成功；接触非地面/非蓝车 geom 为碰撞 | 成功半径也是课程变量（4.0 → 1.0 m） |
+| 初始位姿 | 距离 3–11 m 随机，且**按车体几何**留余量（2026-12 修） | 早期判据只看车心距离，约 4.4% 回合开局即撞 |
+
+> 证据：`src/train_gemini.py:80-160`（XML、雷达）、`:163-180`（观测）、`:186-200`（运动学 + 逃逸斥力）。
+
+---
+
+## 3. 奖励构建
+
+### 3.1 基础骨架（10 项，交付模型训练用的就是这一版）
+
+| 项 | 公式 | 设计意图 | 后期被证伪的点 |
+|---|---|---|---|
+| progress | `+40 × (d_prev − d)` | 唯一直接奖励"逼近"的项 | 量级太小（成功回合仅 0.53/步） |
+| align | `+5 × cos(θ_f, dir) × clip((r_front−0.1)/0.2,0,1)` | 朝向目标；贴近障碍时自动降权 | **不闭环**：距离不变也能拿满（3.4/步） |
+| speed | `+2.5 × (v/5) × align_weight`，仅当 `align > 0.8` | 对准后才给速度奖励 | 门控只看朝向，贴着障碍全速也拿分 |
+| warning | `−30 × (0.12 − r_min)`，仅当 `r_min < 0.12` | 近障惩罚 | 窗口 0.12 m ≈ 2.3 步，罚 1.8 < 同期正收益 4.7 |
+| stall | `−2`（>40 步无进展），后期改 `−5`（>20 步） | 防绕圈 | 窗口太长，绕圈仍有利 |
+| step | `−0.3` | 时间成本 | 只值 0.3/步，压不住超时收益 |
+| turn | `−1.0 × |a1|` | 抑制乱打方向 | **与绕障直接冲突**：转向是唯一避障手段 |
+| channel | `+min(1.0×(0.4−min_side), 0.5)`，需两侧 <0.4 且前方开阔且 `align>0.7` 且给油 | 奖励穿窄缝 | 触发条件苛刻，贡献极小（0.03–0.06/步） |
+| success | `+3000 + (max_steps−steps)×2.0` | 捕获 | 相对"超时总收入"只有 1.8 倍 |
+| collision | `−700`；<20 步时额外 `−500×(20−steps)/20` | 碰撞 | ≈190 步收入（1.9 s），全速冲刺仍 +EV |
+
+### 3.2 五轮加料（每条都对应一个 checkpoint）
+
+```
+① 侧向安全惩罚：   −20 × (0.4 − 侧距)，左右各算     → 抑制"贴着障碍擦过去"
+② 安全裕度奖励：   +2.0 × (min(左右侧距) − 0.4)，上限 1.0，需两侧 >0.4
+③ 通道穿越奖励：   +1.0 × (0.4 − min_side)（上限 0.5），需两侧窄、前方开阔、朝向好、在给油
+④ 绕行奖励：       +0.2 × |cross(朝向, 目标方向)|，仅当前方锥 <0.3
+⑤ 动态距离权重：   progress × clip(r_front/0.3, 0.2, 1.0)  → 贴障时自动缩小"闭距"激励
+⑥ 动作变化惩罚：   −0.5 × |Δa1|                      → 抑制抖动
+⑦ 近距障碍惩罚增强：penalty × prox_factor，prox_factor = 1 + 0.5(1 − d/10)
+⑧ 角落危险惩罚：   −5.0 × (0.25 − min(左前, 右前))，需三区雷达同时 <0.25 且前向锥 <0.4
+```
+
+### 3.3 场景侧的改造
+
+| 改造 | 做法 |
+|---|---|
+| 困难场景采样 | 60% 生成"角落/L 形窄缝"场景、40% 随机 |
+| 角落聚焦 | 困难场景里 80% 是角落、20% 是窄缝（corner_ratio = 0.8） |
+| 强化角落聚焦 | 困难场景占比提到 50%，继续加码角落 |
+| 大型障碍物 | 换更粗的障碍，逼策略留更大余量 |
+
+### 3.4 后期重配（v3，2026-12，**负结果**）
+
+`progress 40→60`、`align 5→1.0`、`speed 2.5→1.5` 并加 `r_min>0.8` 门控、`turn 1.0→0.1`、
+`collision 700→2500`、`success 3000→6000`、新增 `ttc = −8.0×(0.6 − TTC)`（`TTC = clearance / 闭合速度`）。
+方向全对（超时回合从 +3400 变成 −0.32/步），**但行为不变**：刹车占比 11.8%→11.4%、车速 3.81→3.82。
+结论：奖励改不动"看不见的东西"。
+
+> 证据：`src/reward_v3.py`（三张表 ORIGINAL / LEGACY / V3）、`archive/legacy_pipeline/RL_train.py:190-240`（①②③④⑤⑥）、
+> `archive/legacy_pipeline/corner_penalty_train.py:167-215`（⑦⑧）、`docs/REPORT.md` §12。
+
+---
+
+## 4. 课程与训练配置
+
+| 代 | 阶段 | 目标速度 | 障碍 | 捕获半径 | 单阶段步数 | 合计 |
+|---|---|---|---|---|---|---|
+| 第一代 | 9 | 0 → 1.5 m/s | 0 → 4 | 4.0 → 1.0 m | 0.8–1.2 M | ≈ 6.2 M |
+| 第二代 | 12 | 0 → 1.5 m/s | 0 → **16** | 4.0 → 1.0 m | 0.8–3.0 M | **16.1 M** |
+| 速度课程 | 8 + 精修 | 1.5 → **5.0 m/s** | 16 | 1.0 m | 0.15–0.4 M/级 | 2.96 M |
+
+训练配置（12 阶段）：PPO + MLP 64×64、16 并行环境、`n_steps=2048`、`clip_range=0.15`、`ent_coef=0.01`、
+学习率逐阶段递减 `3e-4 → 5e-5`、`VecNormalize(norm_obs, norm_reward, clip=10)`、按成功率 ≥70.4% 存 best。
+速度课程额外约束：换级时只平移归一化第 30 维（蓝车速度）的均值，**策略输入零漂移**。
+
+> 证据：`src/train_gemini.py:26-40`、`:360-400`、`src/curriculum_speed_train.py`。
+
+---
+
+## 5. 九条改造路线（每条一个 checkpoint，全部留档）
+
+| checkpoint | 主题 | 核心改动 |
+|---|---|---|
+| `best_stage_12` | 基线 | 12 阶段课程直接产出 |
+| `_big` | 大型障碍物 | 更粗的障碍，逼留余量 |
+| `_improved_normal` | 改进版一般 | 绕行 + 动态距离权重 |
+| `_hard` | 困难场景 | 60% 角落/窄缝场景 |
+| `_corner` | 角落聚焦 | 困难场景 80% 是角落 |
+| `_corner_continue` | 强化角落聚焦 | 困难场景占 50%，继续加码 |
+| `_penalty` | 靠近 + 角落惩罚 | `prox_factor` + `corner_penalty` |
+| `_safe` | 安全绕行 | 侧向惩罚 + 安全裕度 + 通道穿越 |
+| `_safe_v2` | 增强安全绕行 | 安全裕度系数 ×4 |
+
+---
+
+## 6. 评测协议（被证伪过两次，才定下来）
+
+| 级别 | 做法 | 结论 |
+|---|---|---|
+| L1 旧口径 | 1000 回合、随机场景、贪心策略 | 第一名 82.4%；**不可复现，作废** |
+| L2 固定种子 | 250 回合、同一批种子、确定性动作 | 第一名 79.6%（排序与 L1 几乎反转） |
+| L3 留出集 | 去相关种子（`--hash-seeds`，黄金比例哈希打散）、n ≥ 250、两组独立留出集、配对 McNemar | 现在的唯一判定标准 |
+
+配套纪律：任何"改进"必须有**两组独立留出集方向一致**才认；单组种子的方差约 **±6 pt**，足以翻转名次。
+
+---
+
+## 7. 结果
+
+| 指标 | 数值 |
+|---|---|
+| 蓝车最高速度 | 5.0 m/s（红车上限，基线 3.3×） |
+| 成功率 | 1.5 m/s 73.5% / 2.5 72.5% / 3.8 71.5% / 5.0 **66–72.8%**（随种子集） |
+| 平均捕获 | 2.99 / 3.38 / 3.93 / 4.10 s |
+| 唯一稳定为正的改动 | 预算 800→1200：**+2.0 pt，超时 6.0%→0.8%**（权重不变） |
+| 九模型横评最好 | 79.6%（L2）/ 82.4%（L1） |
+
+---
+
+## 8. 诊断结论（把"为什么撞"量化到毫秒）
+
+* 控制器是 **bang-bang**：油门中位数在成功 / 碰撞 / 超时三种结局下**都是 1.00**，`|a1|` 均值 0.99。
+* 失败回合**从未接近**目标：碰撞回合历史最近距离均值 5.83 m，仅 2.1% 进过 2 m。
+* 撞角瞬间：车角间隙 0.010 m、`|ω|` 1.95、车速 4.16 m/s、**中心雷达仅 0.060 m ≈ 14 ms**。
+* 几何不可行：`v/ω = 5/3 = 1.67 m` 是最小转弯半径，绕 0.9 m 半宽角点需 <1.2 m。
+* 奖励侧结构缺陷：`align` 每步 3.4（不闭环）、超时整回合 ≈3400（成功回合的 55%）、撞一次仅值 1.9 s。
+* 决定性负结果：叠加"雷达 <0.4 m 收油"规则 → 成功率 69.2%→**44.0%**，碰撞率**零变化**（撞的是车心射线看不到的车角）。
+
+---
+
+## 9. 工程与复现
+
+* **代码结构**：`src/` 为导入根（4 个共享模块），下分 `training / evaluation / diagnostics / visualization / tools`；
+  每个脚本 6 行 path bootstrap，可从任意 cwd 运行（26 个脚本，全部 `--help` 可跑）。
+* **环境适配**：`src/rl_boot.py` 给 `torch.utils.tensorboard` 打桩，绕开 tensorboard→tensorflow→sklearn 的导入崩溃；
+  项目内 `.venv_rl` 锁 numpy 2.0.2（1.x 反序列化不了这些 checkpoint）。
+* **复现性四项**：环境确定性（轨迹哈希）、评测确定性（逐回合比对，0 mismatch）、训练确定性（同 seed 权重哈希一致、换 seed 不同）、产物清单（sha256）。
+* **固定项**：`--seed 42`、单线程、`DummyVecEnv`、`use_deterministic_algorithms`。
+
+---
+
+## 10. 可直接粘贴的文案
+
+### 10.1 Repository description
+
+**中文**
+
+```
+MuJoCo 双车追逃：PPO 追捕车经 12 阶段课程（0→16 障碍、16.1M 步）训到基线，再提速到红车上限 5.0 m/s（3.3×）。含 10 项奖励的完整演化、九条改造路线、四轮角点负结果与逐位复现验证。
+```
+
+**English**
+
+```
+MuJoCo pursuit-evasion with PPO: a 12-stage curriculum (0->16 obstacles, 16.1M steps), then the evader pushed to the pursuer's 5.0 m/s ceiling (3.3x). Full reward evolution (10 terms), nine variant checkpoints, four corner-collision negative results, bit-reproducible checks.
+```
+
+### 10.2 Topics
 
 ```
 reinforcement-learning  ppo  mujoco  pursuit-evasion  stable-baselines3
@@ -32,137 +189,49 @@ curriculum-learning  reward-shaping  gymnasium  robotics-simulation
 reproducibility  python  negative-results
 ```
 
----
-
-## 3. 短简介（三句话；简历 / 项目清单 / 口头介绍都能用）
+### 10.3 亮点（8 条，技术向）
 
 ```
-MuJoCo + PPO 的双车追逃项目：追捕车从零开始，经 9→12 阶段难度阶梯（捕获半径 4.0→1.0 m、障碍 0→16 个、
-累计 16.1 M 环境步）学会在密集障碍里追一个脚本逃逸的目标，之后又把目标速度从 1.5 m/s 提到 5.0 m/s
-（红车的物理上限，3.3 倍）而成功率保持在 71–73.5%。
-其间试过九条互相独立的改造路线（安全裕度、通道穿越、绕行、动态权重、近距惩罚、角落惩罚、角落聚焦…），
-每条都训出一个 checkpoint 并统一横评；最后还能用行为监控把"为什么撞"量化到毫秒级。
-仓库完整保留了正负结果：哪些改动真的有用、哪些只是验证集上的噪声，以及判定它们的方法。
+1. 环境：20×20 m / 4–16 个随机障碍 / 1.0×0.6 m 车体 / 16 线 10 m 雷达（车心）/ 33 维观测 / 100 Hz /
+   运动学直给控制（v=a0·5 m/s，ω 一阶滤波至 3 rad/s）。
+2. 奖励：10 项骨架（progress/align/speed/warning/stall/step/turn/channel/success/collision），
+   在五轮改造中演化出侧向惩罚、安全裕度、通道穿越、绕行、动态距离权重、近距惩罚增强、角落惩罚共 8 个附加项。
+3. 课程：9 阶段 → 12 阶段（捕获半径 4.0→1.0 m、障碍 0→16、16.1 M 步），再叠 8 级速度课程到 5.0 m/s。
+4. 九条改造路线各产出一个 checkpoint（大型障碍、改进版一般、困难场景、角落聚焦、强化角落聚焦、
+   靠近+角落惩罚、安全绕行、增强安全绕行 + 基线），全部留档可复评。
+5. 评测协议三级演化：1000 回合随机场景 → 固定种子 250 回合 → 去相关种子 + 两组留出集 + 配对 McNemar；
+   旧口径第一名 82.4% 在新口径只有 76.8%，排序反转。
+6. 唯一稳定为正的改动：回合预算 800→1200 步，权重不变，5.0 m/s 下 66.8%→68.8%、超时 6.0%→0.8%。
+7. 角点专项四轮（角点奖励 / 间隙观测 / TTC 观测 / 权重重配）全部落在 ±6 pt 噪声内；
+   诊断到根因是"车角扫掠不在观测里（14 ms 反应窗）+ 转向饱和（1.67 m vs 需 <1.2 m）"。
+8. 工程：26 个脚本按用途分仓、任意 cwd 可跑；环境/评测/训练三项确定性检查 + 产物 sha256。
 ```
 
----
-
-## 4. 长简介（一段话；适合 README 开头 / 项目主页 / 邮件自我介绍）
+### 10.4 短简介（技术版，三句）
 
 ```
-这是一个把"追逃"做到物理极限、并把每一轮失败都留下来的实验仓库。
-红车是纯 PPO 策略（无教师、无规则接管），蓝车是同环境内的脚本逃逸逻辑；场景 20×20 m、障碍 4–16 个
-随机摆放，成功判据 1 m 内捕获。项目先用 9 阶段、再扩到 12 阶段的难度阶梯把"会追"训出来（捕获半径
-4.0→1.0 m、障碍 0→16、累计 16.1 M 步），然后并行试了九条独立改造路线——安全裕度奖励、通道穿越奖励、
-过程式绕行奖励、动态距离权重、近距障碍惩罚增强、角落危险惩罚、角落场景聚焦等——每条产出一个
-checkpoint，再统一横评。横评本身也迭代过：1000 回合随机场景给出 82.4% 的第一名，换成固定种子的
-250 回合后名次几乎反转（79.6%），由此定下"去相关种子 + n≥250 + 两组独立留出集 + 配对 McNemar"的
-评测纪律。之后把蓝车速度从 1.5 m/s 提红车的 5.0 m/s 上限（3.3 倍，8 级课程 + 顶层精修 2.96 M 步），
-并针对"拐弯蹭障碍角点"做了四轮专项（角点奖励、角点间隙观测、角点 TTC 观测、奖励权重重配）——
-全部落在 ±6 pt 的种子噪声内；唯一稳定为正的改动是把回合预算从 800 步放宽到 1200 步（权重不变，
-+2 pt，超时率 6.0%→0.8%）。行为监控最终把病因量化出来：控制器是 bang-bang（油门中位数在三种结局下
-都是 1.00），撞角瞬间中心雷达只剩 0.060 m ≈ 14 ms，而满速满舵的极限转弯半径 1.67 m 本来就绕不过
-0.9 m 半宽的角点。环境/评测/训练三项确定性检查可逐位复现。
+MuJoCo + PPO 的双车追逃实验：红车纯策略控制（无教师、无规则接管），蓝车是脚本逃逸（远离 + 障碍/墙斥力），
+场地 20×20 m、障碍 4–16 个，观测 33 维（含 16 线 10 m 雷达），100 Hz 运动学控制。
+训练用 9→12 阶段课程（捕获半径 4.0→1.0 m、障碍 0→16、16.1 M 步），再叠 8 级速度课程把蓝车提到 5.0 m/s
+（红车上限 3.3×）；奖励在 10 项骨架上演化出 8 个附加项，九条路线各留一个 checkpoint。
+评测从"1000 回合随机场景"升级到"去相关种子 + 两组留出集 + 配对 McNemar"，并据此刻度出哪些改动只是噪声
+（唯一稳定为正的是把回合预算从 800 步放宽到 1200 步）。
 ```
 
----
-
-## 5. 亮点清单（7 条，覆盖整个项目；PPT 一页或 README 首屏）
+### 10.5 长简介（技术版，一段）
 
 ```
-1. 难度阶梯是双代的：9 阶段（目标 0→1.5 m/s、障碍 0→4）→ 12 阶段（捕获半径 4.0→1.0 m、障碍 0→16、
-   单阶段 0.8–3 M 步），第二代的合计训练量 16.1 M 环境步。
-2. 九条改造路线各训一个 checkpoint（大型障碍、改进版一般、困难场景、角落聚焦、强化角落聚焦、
-   靠近+角落惩罚、安全绕行、增强安全绕行），全部留在库里可任意复评——不是"只留赢家"。
-3. 横评口径本身被证伪过：1000 回合随机场景的第一名 82.4%，换固定种子 250 回合后只有 76.8%，
-   名次几乎反转；由此定下"去相关种子 + n≥250 + 两组留出集 + 配对 McNemar"。
-4. 速度提到红车上限：蓝车 1.5 → 5.0 m/s（3.3×），8 级课程 + 顶层精修 2.96 M 步，
-   1.5–3.8 m/s 保持 71–73.5%，5.0 m/s 时 66–72.8%（随种子集）。
-5. 唯一稳定为正的改动：回合预算 800 → 1200 步，权重一字不改，5.0 m/s 下 66.8% → 68.8%，
-   超时率 6.0% → 0.8%。
-6. 四轮角点专项（角点奖励 / 角点间隙观测 / 角点 TTC 观测 / 奖励权重重配）全部落在 ±6 pt 噪声内，
-   并逐条给出"验证集为什么好看、留出集为什么洗白"的解释。
-7. 诊断到物理层：bang-bang 控制器、撞角前中心雷达仅 0.060 m（≈14 ms）、满速满舵极限转弯半径
-   1.67 m vs 绕角所需 <1.2 m —— 结论是"感知覆盖 + 转向饱和"，不是奖励权重。
-```
-
----
-
-## 6. 一句话时间线（帖子开头 / 简历里的"项目描述"可用）
-
-```
-环境搭建 → 9 阶段课程 → 12 阶段课程（0→16 障碍，16.1 M 步）→ 九条改造路线各一 checkpoint →
-两次横评（随机 vs 固定种子，结论反转）→ 速度课程 1.5→5.0 m/s（3.3×）→ 回合预算 800→1200 →
-四轮角点专项（全负）→ 行为与奖励监控（定位到 14 ms 感知窗 + 转向饱和）→ 复现性验证与工程化。
-```
-
----
-
-## 7. 社交媒体 / 公众号开头（带钩子）
-
-```
-一个"追捕"任务，我做了十几轮，最后发现最有效的一步是——把每回合的时间从 8 秒放宽到 12 秒，
-权重一个字没改，成功率 +2 个点，超时率从 6% 掉到 0.8%。
-
-前面那些更像样的工作反倒全军覆没：九条奖励/场景改造路线（安全裕度、通道穿越、绕行、动态权重、
-近距惩罚、角落惩罚、角落聚焦）在验证集上都能涨 3–6 个点，换固定种子的留出集就全部洗白；
-四轮"针对拐弯蹭角点"的专项（奖励、间隙观测、TTC 观测、权重重配）也一样。
-
-真正的原因后来用行为监控挖出来了：控制器是 bang-bang（油门中位数在成功/碰撞/超时三种结局下都是
-1.00），撞角瞬间中心雷达只剩 0.060 m —— 在 4.16 m/s 下等于 14 毫秒；而满速满舵的极限转弯半径
-是 1.67 m，要绕开 0.9 m 半宽的角点需要 <1.2 m，几何上就做不到。
-
-仓库里所有结论都配脚本和固定种子，环境/评测/训练三项确定性检查可逐位复现。
-```
-
----
-
-## 8. 英文长版（给国际同行）
-
-```
-A MuJoCo + PPO pursuit-evasion project taken all the way to the physical limit, with every failed
-attempt kept. The pursuer is a pure PPO policy (no teacher, no rule-based takeover); the evader is a
-scripted flee-with-repulsion policy. The arena is 20x20 m with 4-16 randomly placed obstacles and a
-1 m capture radius.
-
-Training history: a 9-stage ladder (target 0 -> 1.5 m/s, 0 -> 4 obstacles) was first extended to a
-12-stage ladder (capture radius 4.0 -> 1.0 m, obstacles 0 -> 16, 16.1 M environment steps). On top of
-that baseline, nine independent modification routes were trained - safety-margin reward, gap-traversal
-reward, process-based detour reward, dynamic distance weighting, proximity-scaled obstacle penalty,
-corner hazard penalty, corner-focused scene sampling, and two variants of each - each producing its own
-checkpoint, all kept in the repo. The leaderboard itself was falsified once: a 1000-episode random-scene
-benchmark put one model at 82.4%, while the same models on fixed hashed seeds dropped it to 76.8% and
-reordered the table. That is where the evaluation discipline comes from (decorrelated seeds, n >= 250,
-two independent holdout sets, paired McNemar).
-
-Afterwards the evader was accelerated from 1.5 to 5.0 m/s (3.3x, the pursuer's own ceiling) with an
-8-level speed curriculum (2.96 M steps), holding 71-73.5% success up to 3.8 m/s and 66-72.8% at 5.0.
-Four corner-collision attempts (corner penalty, corner-clearance observations, corner time-to-collision
-observations, reward re-weighting) all landed inside the +-6 pt seed noise. The only robust win was
-lengthening the episode budget from 800 to 1200 steps: +2 pt, timeout rate 6.0% -> 0.8%, weights
-untouched. Behaviour monitoring then localised the real bottleneck: the controller is bang-bang
-(throttle median 1.00 in success, collision and timeout episodes alike), the centre-ray lidar reports
-0.060 m (14 ms at 4.16 m/s) just before a corner impact, and the saturated controller's 1.67 m minimum
-turning radius cannot clear a 0.9 m half-width corner that needs < 1.2 m.
-```
-
----
-
-## 9. 仓库设置清单（About 面板逐项）
-
-| 位置 | 填什么 |
-|---|---|
-| Description | 第 1 节中文版（或英文版） |
-| Website | 留空，有博客/论文再填 |
-| Topics | 第 2 节那 12 个 |
-| Social preview | `figures/09_final_summary.png`（Settings → General → Social preview，建议裁 1280×640） |
-| Releases | 可选：打 `v1.0-full` tag，附 `models/final_delivery/` 与九模型 checkpoint 清单 |
-
----
-
-## 10. 如果只想要一句"电梯陈述"
-
-```
-MuJoCo 双车追逃：从 9 阶段到 12 阶段课程把追捕训到能用，再提到目标车的物理上限 3.3 倍；
-九条改造路线 + 四轮角点专项全部留档，最有价值的结论是"哪些改动只是噪声"以及判定它们的方法。
+MuJoCo + PPO 的双车追逃项目，红车是纯策略（无教师、无规则接管），蓝车是同环境脚本（沿远离方向 +
+障碍/墙斥力），场地 20×20 m、障碍 4–16 个随机摆放、车体 1.0×0.6 m、16 线 10 m 雷达从车心发出、
+观测 33 维、控制是运动学的（v = a0·5 m/s，ω 一阶滤波至 3 rad/s）、步进 100 Hz。
+训练分三段：9 阶段→12 阶段课程（捕获半径 4.0→1.0 m、障碍 0→16、16.1 M 步）、12 阶段基线之上的九条
+改造路线（每条一个 checkpoint：大型障碍、改进版一般、困难场景、角落聚焦、强化角落聚焦、靠近+角落惩罚、
+安全绕行、增强安全绕行）、以及把蓝车从 1.5 提到 5.0 m/s 的 8 级速度课程（2.96 M 步，换级时只平移归一化
+第 30 维，保证策略输入零漂移）。奖励以 10 项骨架（progress 40 / align 5 / speed 2.5 / warning 30 / stall /
+step −0.3 / turn 1.0 / channel / success 3000 / collision 700）为底，逐轮加出侧向惩罚、安全裕度、通道穿越、
+过程式绕行、动态距离权重、动作变化惩罚、近距惩罚增强（prox_factor）与角落危险惩罚共 8 项；后期还试过整套
+重配 + TTC 惩罚（负结果）。评测协议迭代三级：1000 回合随机场景 → 固定种子 250 回合 → 去相关种子 + 两组
+独立留出集 + 配对 McNemar，并发现单组种子方差 ±6 pt 足以翻转名次。最终结论：唯一稳定为正的改动是回合
+预算 800→1200 步（+2 pt，超时 6.0%→0.8%）；角点四轮专项全部落在噪声内，根因是车角扫掠不在观测里
+（撞前中心雷达 0.060 m ≈ 14 ms）与转向饱和（满速满舵 1.67 m vs 绕角需 <1.2 m）。
 ```
