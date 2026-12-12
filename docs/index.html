@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dual-Car Pursuit - MuJoCo + PPO pursuit-evasion with a reward-design record</title>
+<meta name="description" content="MuJoCo + PPO pursuit-evasion: a 12-stage curriculum over 16.1M steps, an evader sped 3.3x to 5.0 m/s, full reward construction, nine variant checkpoints, negative results and bit-level reproducibility.">
+<meta name="keywords" content="reinforcement learning, PPO, MuJoCo, pursuit-evasion, curriculum learning, reward shaping, stable-baselines3, gymnasium, reproducibility, negative results">
+<link rel="canonical" href="https://lionblaze-debug.github.io/mujoco-pursuit-evasion-ppo/">
+<meta name="author" content="lionblaze-debug">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Dual-Car Pursuit - MuJoCo + PPO pursuit-evasion">
+<meta property="og:description" content="A PPO pursuer hunts a scripted evader in a 20x20 m arena with 16 obstacles. Curriculum 16.1M steps, evader sped 3.3x, reward design and negative results documented.">
+<meta property="og:url" content="https://lionblaze-debug.github.io/mujoco-pursuit-evasion-ppo/">
+<meta property="og:image" content="https://lionblaze-debug.github.io/mujoco-pursuit-evasion-ppo/social_preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Dual-Car Pursuit - MuJoCo + PPO pursuit-evasion">
+<meta name="twitter:description" content="Curriculum 16.1M steps, evader sped 3.3x to 5.0 m/s, full reward construction and a documented record of negative results.">
+<meta name="twitter:image" content="https://lionblaze-debug.github.io/mujoco-pursuit-evasion-ppo/social_preview.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "Dual-Car Pursuit",
+  "description": "MuJoCo + PPO pursuit-evasion: 12-stage curriculum (0 to 16 obstacles, 16.1M steps), evader pushed to the pursuer's 5.0 m/s ceiling (3.3x), full reward construction, nine variant checkpoints, corner-collision negative results, bit-reproducible.",
+  "codeRepository": "https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo",
+  "programmingLanguage": "Python",
+  "license": "https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/LICENSE",
+  "keywords": "reinforcement learning, PPO, MuJoCo, pursuit-evasion, curriculum learning, reward shaping, stable-baselines3, reproducibility",
+  "author": { "@type": "Person", "name": "lionblaze-debug" }
+}
+</script>
+<style>
+  :root{
+    --ink:#0d1117; --muted:#57606a; --line:#d0d7de; --bg:#ffffff;
+    --soft:#f6f8fa; --red:#c62b3c; --blue:#1b6ca8;
+    --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  a{color:var(--blue);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  code{font-family:var(--mono);font-size:.9em;background:var(--soft);border:1px solid var(--line);
+    border-radius:4px;padding:.1em .35em}
+
+  header.top{border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(255,255,255,.92);
+    backdrop-filter:blur(8px);z-index:9}
+  header.top .wrap{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
+  .brand{font-weight:650;letter-spacing:-.01em}
+  .brand span{color:var(--muted);font-weight:400}
+  nav a{margin-left:20px;font-size:14px;color:var(--muted)}
+  nav a:hover{color:var(--ink)}
+
+  .hero{padding:64px 0 32px}
+  .eyebrow{font-family:var(--mono);font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:18px}
+  h1{font-size:52px;line-height:1.05;letter-spacing:-.03em;margin:0 0 18px;font-weight:700}
+  .lede{font-size:19px;color:var(--muted);max-width:760px;margin:0 0 26px}
+  .cta{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:36px}
+  .btn{display:inline-block;padding:10px 18px;border-radius:6px;border:1px solid var(--line);
+    font-size:14.5px;font-weight:600;color:var(--ink);background:var(--bg)}
+  .btn:hover{background:var(--soft);text-decoration:none}
+  .btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}
+  .btn.primary:hover{background:#1f242c}
+
+  img.card{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:44px 0 56px}
+  .stat{background:var(--bg);padding:20px 22px}
+  .stat b{display:block;font-size:30px;letter-spacing:-.02em;line-height:1.1}
+  .stat small{color:var(--muted);font-size:13px}
+  .red{color:var(--red)} .blue{color:var(--blue)}
+
+  section{padding:44px 0;border-top:1px solid var(--line)}
+  h2{font-size:26px;letter-spacing:-.02em;margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 24px;font-size:15px}
+  h3{font-size:16px;margin:26px 0 8px}
+
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}
+  th{font-weight:600;background:var(--soft);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr.hi td{background:#fff8f8}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+  .card2{border:1px solid var(--line);border-radius:8px;padding:20px 22px;background:var(--bg)}
+  .card2 h3{margin:0 0 8px;font-size:15px}
+  .card2 p{margin:0;font-size:14.5px;color:var(--muted)}
+  .card2 b{color:var(--ink)}
+
+  ol.findings{padding-left:20px;margin:0}
+  ol.findings li{margin-bottom:14px}
+  .tag{display:inline-block;font-family:var(--mono);font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;padding:2px 7px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+  .tag.neg{color:var(--red);border-color:#f0c4c9;background:#fff6f7}
+  .tag.pos{color:#1a7f37;border-color:#c6e6cd;background:#f4fbf5}
+
+  pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:auto;
+    font-family:var(--mono);font-size:13px;line-height:1.55}
+  footer{border-top:1px solid var(--line);padding:36px 0 64px;color:var(--muted);font-size:14px}
+  footer a{margin-right:18px}
+  @media(max-width:760px){
+    h1{font-size:36px} .stats{grid-template-columns:repeat(2,1fr)} .grid{grid-template-columns:1fr}
+    nav a{margin-left:12px} .hero{padding:40px 0 24px}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand">Dual-Car Pursuit <span>/ mujoco-pursuit-evasion-ppo</span></div>
+    <nav>
+      <a href="#results">Results</a>
+      <a href="#design">Design</a>
+      <a href="#findings">Findings</a>
+      <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">MuJoCo &middot; PPO &middot; pursuit-evasion &middot; 20&times;20 m arena</div>
+    <h1>A red car learns to hunt a blue car<br>at the red car's own speed limit.</h1>
+    <p class="lede">
+      A PPO pursuer with no teacher and no rule override chases a scripted evader through 16 random obstacles.
+      A 9&rarr;12-stage curriculum runs 16.1 M environment steps; an 8-level speed curriculum then lifts the evader
+      from 1.5 to 5.0 m/s (3.3&times;). Every reward change, every failed idea and the evaluation protocol that
+      falsified half of them are in the repository.
+    </p>
+    <div class="cta">
+      <a class="btn primary" href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo">Repository</a>
+      <a class="btn" href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/docs/REPORT.md">Full report</a>
+      <a class="btn" href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/releases/tag/v1.0">v1.0 release</a>
+    </div>
+    <img class="card" src="social_preview.png" alt="Four 5.0 m/s episodes: red policy trajectory versus blue scripted evader in a 20x20 m arena with obstacles">
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b class="blue">16.1 M</b><small>curriculum steps</small></div>
+    <div class="stat"><b class="red">3.3&times;</b><small>evader speed-up</small></div>
+    <div class="stat"><b>72.8%</b><small>success at 5.0 m/s</small></div>
+    <div class="stat"><b>9</b><small>variant checkpoints</small></div>
+  </div>
+
+  <section id="results">
+    <h2>Results</h2>
+    <p class="sub">Delivered model: <code>models/final_delivery/budget1200/</code>, 33-dim observation, 1200-step (12 s) episode budget.
+      200 episodes per point, seeds from 310000, decorrelated.</p>
+    <table>
+      <thead>
+        <tr>
+          <th>Evader speed</th><th class="num">1.5 m/s</th><th class="num">2.5 m/s</th>
+          <th class="num">3.8 m/s</th><th class="num">5.0 m/s (pursuer ceiling)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Success rate</td><td class="num">73.5%</td><td class="num">72.5%</td><td class="num">71.5%</td><td class="num"><b>66.0%</b></td></tr>
+        <tr><td>Collision rate</td><td class="num">25.0%</td><td class="num">25.0%</td><td class="num">26.0%</td><td class="num">33.5%</td></tr>
+        <tr><td>Mean capture time</td><td class="num">2.99 s</td><td class="num">3.38 s</td><td class="num">3.93 s</td><td class="num">4.10 s</td></tr>
+      </tbody>
+    </table>
+    <h3>Two independent holdout sets at 5.0 m/s</h3>
+    <p class="sub" style="margin-top:0">Single-seed-set variance is &plusmn;6 pt, so every replacement decision needs two holdouts agreeing in direction plus a paired McNemar test.</p>
+    <table>
+      <thead><tr><th>Model</th><th class="num">Holdout A</th><th class="num">Holdout B</th><th class="num">Collision</th><th class="num">Verdict</th></tr></thead>
+      <tbody>
+        <tr class="hi"><td>Delivered (original weights + 1200-step budget)</td><td class="num">73.6%</td><td class="num">72.0%</td><td class="num">22.4 / 24.0%</td><td class="num">ships</td></tr>
+        <tr><td>Alternative (37-dim corner TTC, 1.2 M steps)</td><td class="num">75.6%</td><td class="num">74.0%</td><td class="num">21.6 / 22.0%</td><td class="num">p = 0.33, not confirmed</td></tr>
+      </tbody>
+    </table>
+    <img class="card" style="margin-top:28px" src="assets/final_summary.png" alt="Summary of speed-up, success rates and behaviour metrics for the delivered model">
+  </section>
+
+  <section id="design">
+    <h2>What is actually built</h2>
+    <p class="sub">The four pieces that carry the project; parameters and source line numbers are in the report.</p>
+    <div class="grid">
+      <div class="card2">
+        <h3>Environment</h3>
+        <p>20&times;20 m arena, 4&ndash;16 random obstacles (half-width 0.4&ndash;0.9 m), 1.0&times;0.6 m box bodies,
+           16 rays at 10 m emitted from the car centre, 33-dim observation, 100 Hz, <b>direct kinematic control</b>
+           (<code>v = a0&middot;5 m/s</code>, yaw first-order filtered to 3 rad/s). The evader is a script: away from the
+           pursuer plus obstacle/wall repulsion.</p>
+      </div>
+      <div class="card2">
+        <h3>Reward construction</h3>
+        <p>A <b>10-term backbone</b> (progress 40 / align 5 / speed 2.5 / warning 30 / stall / step &minus;0.3 / turn 1.0 /
+           channel / success 3000 / collision 700) extended over five rounds into <b>8 additional terms</b>: lateral
+           penalty, safety margin, channel crossing, procedural detour, dynamic distance weighting, action-change
+           penalty, proximity factor, corner danger penalty.</p>
+      </div>
+      <div class="card2">
+        <h3>Curriculum</h3>
+        <p>9 stages &rarr; <b>12 stages</b> (capture radius 4.0&rarr;1.0 m, obstacles 0&rarr;16, 16.1 M steps), then an
+           <b>8-level speed curriculum</b> 1.5&rarr;5.0 m/s in 2.96 M steps. On a level change only normalisation
+           dimension 30 (evader speed) is shifted, so the policy input has zero drift.</p>
+      </div>
+      <div class="card2">
+        <h3>Evaluation</h3>
+        <p>Protocol falsified twice before it settled: 1000 random-scene episodes &rarr; 250 fixed-seed episodes &rarr;
+           <b>decorrelated seeds (<code>--hash-seeds</code>) + n &ge; 250 + two holdouts + paired McNemar</b>. The
+           old-protocol winner at 82.4% scores 76.8% under the audited protocol.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="findings">
+    <h2>Findings, including the ones that failed</h2>
+    <p class="sub">This is the part that makes the repository worth reading: what looked like progress and was not.</p>
+    <ol class="findings">
+      <li><span class="tag pos">confirmed</span> <b>Episode budget 800 &rarr; 1200 steps</b> is the only reliably positive
+          change: weights untouched, 66.8% &rarr; 68.8% success at 5.0 m/s, timeout rate 6.0% &rarr; 0.8%. The time
+          feature must be scaled with the budget, or the old policy loses 2.4 pt.</li>
+      <li><span class="tag neg">negative</span> <b>Corner collisions are perception plus steering saturation</b>, not reward
+          design. Five steps before impact: corner clearance 0.010 m, <code>|&omega;|</code> 1.95, speed 4.16 m/s,
+          centre lidar <b>0.060 m &asymp; 14 ms</b>. The full-speed turn radius is 1.67 m; clearing a 0.9 m half-width
+          corner needs &lt; 1.2 m &mdash; geometrically impossible.</li>
+      <li><span class="tag neg">negative</span> <b>Four corner-specific attempts</b> (corner reward, clearance
+          observation 33&rarr;37 dim, TTC observation, reward re-weighting with a TTC penalty) all land inside the
+          &plusmn;6 pt seed noise. The new input columns never exceed 1.7% of the trained weight scale.</li>
+      <li><span class="tag neg">negative</span> <b>"Brake earlier" is a net loss</b>: cutting throttle when the nearest
+          ray is &lt; 0.40 m drops success 69.2% &rarr; <b>44.0%</b> with <b>zero</b> change in collision rate. The impact
+          happens on corners the 16 centre rays cannot see &mdash; if you must see it to brake, you are always late.</li>
+      <li><span class="tag">method</span> <b>The controller is bang-bang</b>: median throttle is 1.00 in success,
+          collision and timeout alike, and mean <code>|a1|</code> is 0.99. Failing episodes never approached the evader
+          (mean closest approach 5.83 m) &mdash; they crash on the way, or circle at range.</li>
+      <li><span class="tag pos">confirmed</span> <b>Bit-level reproducibility</b>: trajectory hash, per-episode replay
+          comparison (0 mismatches), same-seed weight hash, artefact sha256 &mdash; all four checks pass, unchanged
+          before and after the 45-file refactor.</li>
+    </ol>
+  </section>
+
+  <section id="run">
+    <h2>Run it</h2>
+    <p class="sub">Python 3.9, numpy 2.0.2, torch 2.8.0, stable-baselines3 2.7.1, mujoco 2.3.7, gymnasium 0.29.1.</p>
+<pre>python -m venv --system-site-packages .venv_rl
+.venv_rl/Scripts/python.exe -m pip install -r requirements.txt
+
+# evaluate the delivered model at the evader's 5.0 m/s ceiling
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/evaluation/paired_eval.py \
+    --spec configs/final_eval_spec.json --speed 5.0 \
+    --max-steps 1200 --time-norm-steps 1200 \
+    --episodes 250 --seed0 290000 --hash-seeds --out results/my_eval.json
+
+# four reproducibility checks
+OMP_NUM_THREADS=1 .venv_rl/Scripts/python.exe src/tools/verify_repro.py</pre>
+  </section>
+
+  <footer>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo">GitHub</a>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo#readme">README</a>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/docs/REPORT.md">REPORT</a>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/docs/HISTORY.md">HISTORY</a>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/docs/SHOWCASE.md">SHOWCASE</a>
+    <a href="https://github.com/lionblaze-debug/mujoco-pursuit-evasion-ppo/blob/main/LICENSE">MIT licence</a>
+    <p style="margin-top:18px">Dual-Car Pursuit &middot; MuJoCo + PPO pursuit-evasion &middot; built and documented as a
+       reproducibility-first reinforcement-learning project.</p>
+  </footer>
+
+</main>
+</body>
+</html>
