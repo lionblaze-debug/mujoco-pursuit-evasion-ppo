@@ -10,9 +10,9 @@ concluded; every claim maps to a file in the repository rather than to memory (s
 
 | Stage | What was done | Artefact | Conclusion |
 |---|---|---|---|
-| 0 | Built the MuJoCo dual-car environment: 20x20 m arena, 16 random obstacles, 16-ray lidar, 2-dim action | `src/train_gemini.py` | the environment contract is fixed |
-| 1 | **9-stage difficulty ladder**: static target -> 1.5 m/s, obstacles 0 -> 4 | `archive/legacy_pipeline/gemini_train.py` | learned from zero to "chase a stationary point" |
-| 2 | **Extended to 12 stages**: capture radius 4.0 -> 1.0 m, obstacles 4 -> 16, 0.8-3 M steps per stage | `src/train_gemini.py` (`STAGE_CONFIGS`) | **16.1 M steps** total, stage-12 baseline |
+| 0 | Built the MuJoCo dual-car environment: 20x20 m arena, 16 random obstacles, 16-ray lidar, 2-dim action | `src/pursuit_curriculum.py` | the environment contract is fixed |
+| 1 | **9-stage difficulty ladder**: static target -> 1.5 m/s, obstacles 0 -> 4 | `archive/legacy_pipeline/legacy_pursuit_train.py` | learned from zero to "chase a stationary point" |
+| 2 | **Extended to 12 stages**: capture radius 4.0 -> 1.0 m, obstacles 4 -> 16, 0.8-3 M steps per stage | `src/pursuit_curriculum.py` (`STAGE_CONFIGS`) | **16.1 M steps** total, stage-12 baseline |
 | 3 | **Nine independent variant branches**, one checkpoint each | `models/best_stage_12*/` (9 checkpoints) | every branch "improved on the validation set" |
 | 4 | **Unified benchmark**: first 1000 random-scene episodes, then 250 fixed-seed episodes | `archive/legacy_pipeline/test_model7.py` / `src/evaluation/compare_models.py` | random-scene ranking is not reproducible; 79.6% under fixed seeds |
 | 5 | **Speed curriculum**: evader 1.5 -> 5.0 m/s (3.3x), 8 levels + top-level polish | `src/curriculum_speed_train.py` | 2.96 M steps, 72% at 5.0 m/s |
@@ -38,7 +38,7 @@ concluded; every claim maps to a file in the repository rather than to memory (s
 distance and ignored the 1.0x0.6 body geometry, so about **4.4% of episodes collided within <=20 steps**. The fix tests the
 body half-diagonal (0.583 m + 2 cm buffer) with a 0.5 m grid as a deterministic fallback -> 0 collisions in 400 resets.
 
-> Evidence: `STAGE_CONFIGS`, `_check_coll`, `_sample_start_poses` in `src/train_gemini.py`; `docs/REPORT.md` 8.1.
+> Evidence: `STAGE_CONFIGS`, `_check_coll`, `_sample_start_poses` in `src/pursuit_curriculum.py`; `docs/REPORT.md` 8.1.
 
 ---
 
@@ -46,14 +46,14 @@ body half-diagonal (0.583 m + 2 cm buffer) with a 0.5 m grid as a deterministic 
 
 | Generation | Stages | Target speed | Obstacles | Capture radius | Steps per stage | Total |
 |---|---|---|---|---|---|---|
-| First `archive/legacy_pipeline/gemini_train.py` | 9 | 0 -> 1.5 m/s | 0 -> 4 | 4.0 -> 1.0 m | 0.8-1.2 M | ~6.2 M |
-| Second `src/train_gemini.py` | 12 | 0 -> 1.5 m/s | 0 -> **16** | 4.0 -> 1.0 m | 0.8-3.0 M | **16.1 M** |
+| First `archive/legacy_pipeline/legacy_pursuit_train.py` | 9 | 0 -> 1.5 m/s | 0 -> 4 | 4.0 -> 1.0 m | 0.8-1.2 M | ~6.2 M |
+| Second `src/pursuit_curriculum.py` | 12 | 0 -> 1.5 m/s | 0 -> **16** | 4.0 -> 1.0 m | 0.8-3.0 M | **16.1 M** |
 
 The second generation pushes obstacle density all the way from 4 to 16 (400 m2 arena, obstacle half-width 0.9 m -> roughly a
 third of the area is covered). That is the main source of difficulty in this project: **you do not fail to catch it, you crash
 on the way**.
 
-> Evidence: `archive/legacy_pipeline/gemini_train.py:18-40`, `src/train_gemini.py:26-40`.
+> Evidence: `archive/legacy_pipeline/legacy_pursuit_train.py:18-40`, `src/pursuit_curriculum.py:26-40`.
 
 ---
 
@@ -188,7 +188,7 @@ reward weights.
 
 | Claim to verify | Where to look |
 |---|---|
-| Difficulty ladder and total steps | `src/train_gemini.py:26-40` |
+| Difficulty ladder and total steps | `src/pursuit_curriculum.py:26-40` |
 | Nine variant branches | `models/best_stage_12*/` + `archive/legacy_pipeline/viewer1.py:45-60` |
 | Original old-protocol benchmark figure | `archive/legacy_pipeline/all_models_comparison_20260318_123056.png` |
 | Fixed-seed benchmark | `results/model_comparison.json` + `figures/01_model_comparison_800.png` |

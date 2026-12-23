@@ -43,7 +43,7 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 import mujoco
-from train_gemini import IntegratedPursuitEnv
+from pursuit_curriculum import IntegratedPursuitEnv
 
 # ---------------------------------------------------------------- reward definition
 # v2 = original shaping (so the pre-trained policy transfers) + two additions that matter

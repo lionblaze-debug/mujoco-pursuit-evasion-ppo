@@ -278,7 +278,7 @@ The original `reset()` obstacle test was "centre distance > obstacle half-width 
 "car corner inside obstacle corner". It now uses the body's real geometry:
 
 ```python
-# src/train_gemini.py
+# src/pursuit_curriculum.py
 def _box_clearance(point, center, half):   # distance from point to AABB (negative inside)
 def _pose_is_clear(pos, margin=0.583+0.02): # half body diagonal + 2 cm buffer, also checks the walls
 ```
@@ -454,7 +454,7 @@ Learned corner weights (first-layer input-column norms): policy net 0.076 (1.5) 
 
 ### 10.1 What changed
 
-The budget is hard-coded in `train_gemini.IntegratedPursuitEnv` (`800 if stage>=10 else 500`), and changing it directly would
+The budget is hard-coded in `pursuit_curriculum.IntegratedPursuitEnv` (`800 if stage>=10 else 500`), and changing it directly would
 alter three things at once: the truncation moment, the time feature `obs[31] = steps/max_steps`, and the time term
 `(max_steps-steps)*2.0` inside the success reward. To separate "extend the budget" from "also shift the policy input
 distribution", `SpeedCurriculumEnv` gained two independent knobs:
@@ -918,7 +918,7 @@ holdouts agreeing in direction plus a paired test**.
 
 | Destination | Content | Reason |
 |---|---|---|
-| `src/` (import root) | `rl_boot` / `train_gemini` / `curriculum_speed_train` / `reward_v3` | shared modules imported by every script |
+| `src/` (import root) | `rl_boot` / `pursuit_curriculum` / `curriculum_speed_train` / `reward_v3` | shared modules imported by every script |
 | `src/training/` | 7 training scripts (budget1200 / corner_aware / expand_obs / ttc_reward / ttc_obs / continue_level / polish_safety) | they write `models/` |
 | `src/evaluation/` | 5 evaluation scripts (paired_eval / speed_curve_1200 / compare_models / eval_lib / final_benchmark) | read models, write `results/` |
 | `src/diagnostics/` | 4 diagnostic scripts (monitor_behavior / diag_collisions / probe_budget / probe_brake_rule) | the evidence tools of sections 8-12 |
@@ -937,7 +937,7 @@ Refactoring points:
    repository root**.
 3. Two structural warts fixed on the way: `reward_v3.py` used to do `from corner_aware_train import LEGACY` (core depending
    backwards on training); now `LEGACY` / `ORIGINAL` / `V3` all live in `reward_v3.py` and `corner_aware_train` imports it
-   instead. `train_gemini.py` gained `import rl_boot` and can now be imported on its own.
+   instead. `pursuit_curriculum.py` gained `import rl_boot` and can now be imported on its own.
 4. Deleted: 8 figures in `results/` byte-identical to copies in `figures/`, 2 orphan trajectory plots from the 800-step era, and
    the empty `videos/` directory.
 

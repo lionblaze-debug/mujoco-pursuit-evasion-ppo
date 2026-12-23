@@ -107,7 +107,7 @@ window plus steering saturation) -> reproducibility verification and engineering
 
 | Stage | What was done | Main artefact | Conclusion |
 |---|---|---|---|
-| 0-2 | Environment contract + two generations of difficulty ladder (9 / 12 stages) | `src/train_gemini.py` | 16.1 M steps, stage-12 baseline |
+| 0-2 | Environment contract + two generations of difficulty ladder (9 / 12 stages) | `src/pursuit_curriculum.py` | 16.1 M steps, stage-12 baseline |
 | 3 | Nine independent variant branches, one checkpoint each | `models/best_stage_12*/` | each one "improved on the validation set" |
 | 4 | Unified benchmark (1000 random-scene episodes -> 250 fixed-seed episodes) | `results/model_comparison.json` | old protocol not reproducible; 79.6% under fixed seeds |
 | 5 | Speed curriculum 1.5 -> 5.0 m/s (8 levels + polish) | `src/curriculum_speed_train.py` | 3.3x, 72% at 5.0 m/s |
@@ -203,7 +203,7 @@ multiprocess random streams), `use_deterministic_algorithms`. Aggregated metrics
 .
 ├── src/                            # all code; every script runs from any cwd
 │   ├── rl_boot.py                  # stubs the tensorboard dependency of sb3 (must be the first import)
-│   ├── train_gemini.py             # original stage-1..12 curriculum env (incl. initial-pose sampling fix)
+│   ├── pursuit_curriculum.py             # original stage-1..12 curriculum env (incl. initial-pose sampling fix)
 │   ├── curriculum_speed_train.py   # core env: configurable evader speed / episode budget / obs mode + reward + eval
 │   ├── reward_v3.py                # reward tables: ORIGINAL (used by the delivered model) / v3 (TTC + reweighting)
 │   │

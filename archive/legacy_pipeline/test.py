@@ -8,9 +8,9 @@ from datetime import datetime
 
 # ==================== 导入原始环境 ====================
 try:
-    from train_gemini import IntegratedPursuitEnv, STAGE_CONFIGS
+    from pursuit_curriculum import IntegratedPursuitEnv, STAGE_CONFIGS
 except ImportError:
-    print("❌ 错误：找不到 train_gemini.py")
+    print("❌ 错误：找不到 pursuit_curriculum.py")
     exit(1)
 
 # ==================== 自定义测试环境 ====================

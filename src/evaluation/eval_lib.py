@@ -24,7 +24,7 @@ import random
 import numpy as np
 import torch
 
-from train_gemini import IntegratedPursuitEnv
+from pursuit_curriculum import IntegratedPursuitEnv
 
 
 def set_global_seeds(seed: int):

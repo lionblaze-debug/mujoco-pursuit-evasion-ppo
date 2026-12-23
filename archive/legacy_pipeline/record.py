@@ -11,9 +11,9 @@ from stable_baselines3.common.env_util import make_vec_env
 from stable_baselines3.common.vec_env import VecNormalize
 
 try:
-    from train_gemini import IntegratedPursuitEnv
+    from pursuit_curriculum import IntegratedPursuitEnv
 except ImportError:
-    print("❌ 錯誤：找不到 train_gemini.py，請確保在同一個資料夾下！")
+    print("❌ 錯誤：找不到 pursuit_curriculum.py，請確保在同一個資料夾下！")
     exit()
 
 def record_video(model_stage, env_stage, num_episodes=15):

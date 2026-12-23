@@ -57,7 +57,7 @@ V3 = {
     "corner_warn": 0.45,
 }
 
-# The ORIGINAL reward (train_gemini.step) verbatim, plus the two corner terms that the
+# The ORIGINAL reward (pursuit_curriculum.step) verbatim, plus the two corner terms that the
 # corner-aware experiment added. Kept here as the single source of truth so that core modules
 # never have to import from training/ -- training scripts import it from here.
 LEGACY = {

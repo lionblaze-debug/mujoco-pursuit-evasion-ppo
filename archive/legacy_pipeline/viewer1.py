@@ -9,10 +9,10 @@ from stable_baselines3.common.vec_env import VecNormalize
 
 # ==================== 尝试导入各种环境 ====================
 try:
-    from train_gemini import IntegratedPursuitEnv
+    from pursuit_curriculum import IntegratedPursuitEnv
     NORMAL_ENV_AVAILABLE = True
 except ImportError:
-    print("⚠️ 警告：找不到 train_gemini.py，将无法观看一般环境")
+    print("⚠️ 警告：找不到 pursuit_curriculum.py，将无法观看一般环境")
     NORMAL_ENV_AVAILABLE = False
 
 try:
@@ -62,7 +62,7 @@ def watch_agent(model_type='normal', model_stage=None, env_type='normal', env_st
     """
     # 检查环境可用性
     if env_type == 'normal' and not NORMAL_ENV_AVAILABLE:
-        print("❌ 无法载入一般环境，请确认 train_gemini.py 存在")
+        print("❌ 无法载入一般环境，请确认 pursuit_curriculum.py 存在")
         return
     if env_type == 'big' and not BIG_ENV_AVAILABLE:
         print("❌ 无法载入大型障碍物环境，请确认 big_obstack.py 存在")

@@ -34,7 +34,7 @@ four corner-specific attempts all stay in the repo, with behaviour diagnostics a
 | Success / collision | success at distance <= 1.0 m; collision on contact with any non-floor, non-evader geom | the success radius is also a curriculum variable (4.0 -> 1.0 m) |
 | Initial poses | random distance 3-11 m, with margin **based on body geometry** (fixed 2026-12) | the early test only used centre distance, so about 4.4% of episodes collided on the first step |
 
-> Evidence: `src/train_gemini.py:80-160` (XML, lidar), `:163-180` (observation), `:186-200` (kinematics + evasion repulsion).
+> Evidence: `src/pursuit_curriculum.py:80-160` (XML, lidar), `:163-180` (observation), `:186-200` (kinematics + evasion repulsion).
 
 ---
 
@@ -103,7 +103,7 @@ learning rate decayed across stages `3e-4 -> 5e-5`, `VecNormalize(norm_obs, norm
 success >= 70.4%. The speed curriculum adds one constraint: on a level change only the mean of normalisation dimension 30
 (evader speed) is shifted, so **the policy input has zero drift**.
 
-> Evidence: `src/train_gemini.py:26-40`, `:360-400`, `src/curriculum_speed_train.py`.
+> Evidence: `src/pursuit_curriculum.py:26-40`, `:360-400`, `src/curriculum_speed_train.py`.
 
 ---
 

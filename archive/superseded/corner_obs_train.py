@@ -29,7 +29,7 @@ from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize
 
 from curriculum_speed_train import SpeedCurriculumEnv, StageLogger, evaluate, set_seed
 
-# original reward (train_gemini.step) + corner terms
+# original reward (pursuit_curriculum.step) + corner terms
 REWARD = {
     "progress": 40.0, "align": 5.0, "speed": 2.5, "speed_gate": 0.80, "intercept": 0.0,
     "warning": 30.0, "warning_zone": 0.12, "stall": 2.0, "step": 0.30, "turn": 1.00,

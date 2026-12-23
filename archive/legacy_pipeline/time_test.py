@@ -5,9 +5,9 @@ from stable_baselines3.common.vec_env import VecNormalize
 
 # 导入环境类（请根据实际文件名调整）
 try:
-    from train_gemini import IntegratedPursuitEnv
+    from pursuit_curriculum import IntegratedPursuitEnv
 except ImportError:
-    print("❌ 错误：找不到 train_gemini.py，请确保该文件在相同目录")
+    print("❌ 错误：找不到 pursuit_curriculum.py，请确保该文件在相同目录")
     exit(1)
 
 def test_success_time(model_path, norm_path, num_episodes=100, seed=42):
